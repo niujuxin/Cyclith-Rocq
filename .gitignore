@@ -1,0 +1,20 @@
+# Rocq build outputs
+Makefile.coq
+Makefile.coq.conf
+.Makefile.coq.d
+.coqdeps.d
+*.vo
+*.vos
+*.vok
+*.glob
+*.v.d
+.*.aux
+.lia.cache
+.nia.cache
+
+# Unified build directory
+build/
+
+# Python caches
+__pycache__/
+*.pyc

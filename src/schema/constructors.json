@@ -1,0 +1,1996 @@
+{
+  "constructors": {
+    "AlwaysComb": {
+      "args": [],
+      "result": "ProcessKeyword"
+    },
+    "AlwaysEdge": {
+      "args": [],
+      "result": "ProcessKeyword"
+    },
+    "AlwaysFF": {
+      "args": [],
+      "result": "ProcessKeyword"
+    },
+    "AlwaysImplicitParenStar": {
+      "args": [],
+      "result": "ProcessKeyword"
+    },
+    "AlwaysImplicitStar": {
+      "args": [],
+      "result": "ProcessKeyword"
+    },
+    "AnchoredDerivedOrigin": {
+      "args": [
+        "DerivedRole",
+        "NonEmpty SourceAnchor",
+        "option InstanceId"
+      ],
+      "params": [
+        "role",
+        "anchors",
+        "instance"
+      ],
+      "result": "Origin"
+    },
+    "ArrayElementSlot": {
+      "args": [
+        "Z"
+      ],
+      "params": [
+        "index"
+      ],
+      "result": "AggregateSlot"
+    },
+    "AtomBit": {
+      "args": [],
+      "result": "IntegralAtom"
+    },
+    "AtomByte": {
+      "args": [],
+      "result": "IntegralAtom"
+    },
+    "AtomInt": {
+      "args": [],
+      "result": "IntegralAtom"
+    },
+    "AtomInteger": {
+      "args": [],
+      "result": "IntegralAtom"
+    },
+    "AtomLogic": {
+      "args": [],
+      "result": "IntegralAtom"
+    },
+    "AtomLongint": {
+      "args": [],
+      "result": "IntegralAtom"
+    },
+    "AtomReg": {
+      "args": [],
+      "result": "IntegralAtom"
+    },
+    "AtomShortint": {
+      "args": [],
+      "result": "IntegralAtom"
+    },
+    "AtomTime": {
+      "args": [],
+      "result": "IntegralAtom"
+    },
+    "AutomaticLifetime": {
+      "args": [],
+      "result": "Lifetime"
+    },
+    "BAdd": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BAnd": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BAshl": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BAshr": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BDiv": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BEq": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BGe": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BGt": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BLe": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BLogicalAnd": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BLogicalOr": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BLt": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BMod": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BMul": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BNe": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BOr": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BShl": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BShr": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BSub": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BXnor": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "BXor": {
+      "args": [],
+      "result": "BinaryOp"
+    },
+    "Bit0": {
+      "args": [],
+      "result": "StaticBit"
+    },
+    "Bit1": {
+      "args": [],
+      "result": "StaticBit"
+    },
+    "BitX": {
+      "args": [],
+      "result": "StaticBit"
+    },
+    "BitZ": {
+      "args": [],
+      "result": "StaticBit"
+    },
+    "BlockScope": {
+      "args": [],
+      "result": "ScopeKind"
+    },
+    "Blocking": {
+      "args": [],
+      "result": "AssignKind"
+    },
+    "Build_AggregatePlacement": {
+      "args": [
+        "TypeId",
+        "list AggregateSlot"
+      ],
+      "fields": [
+        "placement_type",
+        "placement_slots"
+      ],
+      "result": "AggregatePlacement"
+    },
+    "Build_Assignment": {
+      "args": [
+        "NodeAnn",
+        "AssignKind",
+        "LValue",
+        "AssignRhs"
+      ],
+      "fields": [
+        "assignment_ann",
+        "assignment_kind",
+        "assignment_target",
+        "assignment_rhs"
+      ],
+      "result": "Assignment"
+    },
+    "Build_AtomicIntegralInfo": {
+      "args": [
+        "IntegralAtom",
+        "PackedInfo"
+      ],
+      "fields": [
+        "atom",
+        "atomic_packed"
+      ],
+      "result": "AtomicIntegralInfo"
+    },
+    "Build_CaseMask": {
+      "args": [
+        "positive",
+        "list bool",
+        "list bool",
+        "list StaticBit"
+      ],
+      "fields": [
+        "mask_width",
+        "care_bits",
+        "value_bits",
+        "original_case_bits"
+      ],
+      "result": "CaseMask"
+    },
+    "Build_Continuous": {
+      "args": [
+        "LValue",
+        "Expr",
+        "NodeAnn"
+      ],
+      "fields": [
+        "continuous_target",
+        "continuous_value",
+        "continuous_ann"
+      ],
+      "result": "Continuous"
+    },
+    "Build_Conversion": {
+      "args": [
+        "TypeId",
+        "TypeId",
+        "ConversionKind",
+        "Origin"
+      ],
+      "fields": [
+        "conversion_from",
+        "conversion_to",
+        "conversion_kind",
+        "conversion_origin"
+      ],
+      "result": "Conversion"
+    },
+    "Build_DeclRange": {
+      "args": [
+        "Z",
+        "Z"
+      ],
+      "fields": [
+        "range_left",
+        "range_right"
+      ],
+      "result": "DeclRange"
+    },
+    "Build_DeclarationInitialization": {
+      "args": [
+        "SymbolId",
+        "Expr",
+        "NodeAnn"
+      ],
+      "fields": [
+        "initialized_symbol",
+        "initialization_value",
+        "initialization_ann"
+      ],
+      "result": "DeclarationInitialization"
+    },
+    "Build_DefinitionEntry": {
+      "args": [
+        "DefinitionKind",
+        "string",
+        "option SourceOccurrenceId",
+        "Origin"
+      ],
+      "fields": [
+        "definition_kind",
+        "definition_name",
+        "definition_source",
+        "definition_origin"
+      ],
+      "result": "DefinitionEntry"
+    },
+    "Build_EdgeEvent": {
+      "args": [
+        "SymbolId",
+        "Edge",
+        "Origin"
+      ],
+      "fields": [
+        "event_symbol",
+        "event_edge",
+        "event_origin"
+      ],
+      "result": "EdgeEvent"
+    },
+    "Build_EnumMember": {
+      "args": [
+        "SymbolId",
+        "string",
+        "list StaticBit",
+        "Origin"
+      ],
+      "fields": [
+        "enum_symbol",
+        "enum_name",
+        "enum_bits",
+        "enum_origin"
+      ],
+      "result": "EnumMember"
+    },
+    "Build_ExprAnn": {
+      "args": [
+        "NodeAnn",
+        "TypeId"
+      ],
+      "fields": [
+        "node_ann",
+        "result_type"
+      ],
+      "result": "ExprAnn"
+    },
+    "Build_FieldDecl": {
+      "args": [
+        "TypeId",
+        "string",
+        "TypeId",
+        "N",
+        "N",
+        "Origin"
+      ],
+      "fields": [
+        "field_owner",
+        "field_name",
+        "field_type",
+        "declaration_index",
+        "packed_lsb_offset",
+        "field_origin"
+      ],
+      "result": "FieldDecl"
+    },
+    "Build_ForeachDim": {
+      "args": [
+        "DeclRange",
+        "option SymbolId",
+        "TypeId"
+      ],
+      "fields": [
+        "foreach_range",
+        "iterator_symbol",
+        "foreach_dimension_type"
+      ],
+      "result": "ForeachDim"
+    },
+    "Build_Formal": {
+      "args": [
+        "SymbolId"
+      ],
+      "fields": [
+        "formal_symbol"
+      ],
+      "result": "Formal"
+    },
+    "Build_Function": {
+      "args": [
+        "DefinitionId",
+        "ScopeId",
+        "list SymbolId",
+        "list Formal",
+        "TypeId",
+        "SymbolId",
+        "list SymbolId",
+        "Stmt",
+        "Lifetime",
+        "Origin"
+      ],
+      "fields": [
+        "function_definition",
+        "lexical_scope",
+        "resolved_static_environment",
+        "formals",
+        "return_type",
+        "result_symbol",
+        "local_symbols",
+        "function_body",
+        "function_lifetime",
+        "function_origin"
+      ],
+      "result": "Function"
+    },
+    "Build_GenerateOccurrence": {
+      "args": [
+        "N",
+        "option Z",
+        "string"
+      ],
+      "fields": [
+        "construct_ordinal",
+        "declared_index",
+        "external_name"
+      ],
+      "result": "GenerateOccurrence"
+    },
+    "Build_InstanceEntry": {
+      "args": [
+        "DefinitionId",
+        "option InstanceId",
+        "ScopeId",
+        "Origin",
+        "string",
+        "list ConfigValue",
+        "list PortId",
+        "list PortAssociation",
+        "list SymbolId",
+        "list Item",
+        "list InstanceId",
+        "list ScopeId"
+      ],
+      "fields": [
+        "instance_definition",
+        "instance_parent",
+        "instance_scope",
+        "instance_origin",
+        "display_path",
+        "configuration",
+        "instance_ports",
+        "associations",
+        "declarations",
+        "instance_items",
+        "selected_children",
+        "generated_scopes"
+      ],
+      "result": "InstanceEntry"
+    },
+    "Build_NodeAnn": {
+      "args": [
+        "OccurrenceId",
+        "Origin"
+      ],
+      "fields": [
+        "occurrence",
+        "node_origin"
+      ],
+      "result": "NodeAnn"
+    },
+    "Build_Package": {
+      "args": [
+        "DefinitionId",
+        "ScopeId",
+        "list SymbolId",
+        "list TypeId",
+        "list FunctionId",
+        "list PackageImport"
+      ],
+      "fields": [
+        "package_definition",
+        "package_scope",
+        "package_constants",
+        "package_types",
+        "package_functions",
+        "package_imports"
+      ],
+      "result": "Package"
+    },
+    "Build_PackageImport": {
+      "args": [
+        "PackageId",
+        "bool",
+        "list DefinitionId",
+        "Origin"
+      ],
+      "fields": [
+        "imported_package",
+        "wildcard_import",
+        "imported_names",
+        "import_origin"
+      ],
+      "result": "PackageImport"
+    },
+    "Build_PackedInfo": {
+      "args": [
+        "positive",
+        "Signedness",
+        "StateDomain"
+      ],
+      "fields": [
+        "packed_width",
+        "packed_sign",
+        "declared_state"
+      ],
+      "result": "PackedInfo"
+    },
+    "Build_PortAssociation": {
+      "args": [
+        "PortId",
+        "AssociationForm",
+        "PortBinding",
+        "NodeAnn"
+      ],
+      "fields": [
+        "associated_port",
+        "association_form",
+        "association_binding",
+        "association_ann"
+      ],
+      "result": "PortAssociation"
+    },
+    "Build_PortDecl": {
+      "args": [
+        "InstanceId",
+        "string",
+        "TypeId",
+        "PortDirection",
+        "SymbolId",
+        "Origin"
+      ],
+      "fields": [
+        "port_owner",
+        "port_name",
+        "port_type",
+        "port_direction",
+        "port_internal",
+        "port_origin"
+      ],
+      "result": "PortDecl"
+    },
+    "Build_Process": {
+      "args": [
+        "InstanceId",
+        "ScopeId",
+        "ProcessKeyword",
+        "Trigger",
+        "Stmt",
+        "NodeAnn"
+      ],
+      "fields": [
+        "process_owner",
+        "process_scope",
+        "process_keyword",
+        "process_trigger",
+        "process_body",
+        "process_ann"
+      ],
+      "result": "Process"
+    },
+    "Build_Scope": {
+      "args": [
+        "ScopeKind",
+        "Owner",
+        "option ScopeId",
+        "option string",
+        "list SymbolId",
+        "option GenerateOccurrence",
+        "Origin"
+      ],
+      "fields": [
+        "scope_kind",
+        "scope_owner",
+        "scope_parent",
+        "scope_name",
+        "scope_declarations",
+        "generate_occurrence",
+        "scope_origin"
+      ],
+      "result": "Scope"
+    },
+    "Build_SourceAnchor": {
+      "args": [
+        "SourceOccurrenceId",
+        "SourceSpan"
+      ],
+      "fields": [
+        "source_occurrence",
+        "anchor_span"
+      ],
+      "result": "SourceAnchor"
+    },
+    "Build_SourceSpan": {
+      "args": [
+        "FileId",
+        "N",
+        "N"
+      ],
+      "fields": [
+        "source_file",
+        "begin_byte",
+        "end_byte"
+      ],
+      "result": "SourceSpan"
+    },
+    "Build_Symbol": {
+      "args": [
+        "string",
+        "TypeId",
+        "ScopeId",
+        "Owner",
+        "DefinitionId",
+        "ValueRole",
+        "NetKind",
+        "Lifetime",
+        "option TypedConstant",
+        "Origin"
+      ],
+      "fields": [
+        "symbol_name",
+        "symbol_type",
+        "symbol_scope",
+        "symbol_owner",
+        "symbol_definition",
+        "value_role",
+        "net_kind",
+        "symbol_lifetime",
+        "static_value",
+        "symbol_origin"
+      ],
+      "result": "Symbol"
+    },
+    "Build_TypeEntry": {
+      "args": [
+        "TypeDesc",
+        "Origin"
+      ],
+      "fields": [
+        "type_desc",
+        "type_origin"
+      ],
+      "result": "TypeEntry"
+    },
+    "Build_TypedConstant": {
+      "args": [
+        "TypeId",
+        "StaticValue"
+      ],
+      "fields": [
+        "constant_type",
+        "constant_payload"
+      ],
+      "result": "TypedConstant"
+    },
+    "Build_TypedDesign": {
+      "args": [
+        "FiniteTable TypeId TypeEntry",
+        "FiniteTable FieldId FieldDecl",
+        "FiniteTable SymbolId Symbol",
+        "FiniteTable ScopeId Scope",
+        "FiniteTable DefinitionId DefinitionEntry",
+        "FiniteTable FunctionId Function",
+        "FiniteTable PackageId Package",
+        "FiniteTable ProcessId Process",
+        "FiniteTable PortId PortDecl",
+        "FiniteTable InstanceId InstanceEntry",
+        "NonEmpty InstanceId"
+      ],
+      "fields": [
+        "type_table",
+        "field_table",
+        "symbol_table",
+        "scope_table",
+        "definition_table",
+        "function_table",
+        "package_table",
+        "process_table",
+        "port_table",
+        "instance_table",
+        "design_roots"
+      ],
+      "result": "TypedDesign"
+    },
+    "BuiltinTypeOrigin": {
+      "args": [
+        "string"
+      ],
+      "params": [
+        "name"
+      ],
+      "result": "NoSourceKind"
+    },
+    "CACons": {
+      "args": [
+        "NodeAnn",
+        "NonEmpty CaseLabel",
+        "Stmt",
+        "CaseArmSeq"
+      ],
+      "params": [
+        "ann",
+        "labels",
+        "body",
+        "tail"
+      ],
+      "result": "CaseArmSeq"
+    },
+    "CADefault": {
+      "args": [
+        "NodeAnn",
+        "Stmt",
+        "CaseArmSeq"
+      ],
+      "params": [
+        "ann",
+        "body",
+        "tail"
+      ],
+      "result": "CaseArmSeq"
+    },
+    "CANil": {
+      "args": [],
+      "result": "CaseArmSeq"
+    },
+    "CBitstream": {
+      "args": [],
+      "result": "ConversionKind"
+    },
+    "CExplicit": {
+      "args": [],
+      "result": "ConversionKind"
+    },
+    "CImplicit": {
+      "args": [],
+      "result": "ConversionKind"
+    },
+    "CPropagated": {
+      "args": [],
+      "result": "ConversionKind"
+    },
+    "CapturedConvert": {
+      "args": [
+        "Conversion",
+        "CapturedInput"
+      ],
+      "params": [
+        "conversion",
+        "operand"
+      ],
+      "result": "CapturedInput"
+    },
+    "CapturedOld": {
+      "args": [
+        "TypeId"
+      ],
+      "params": [
+        "ty"
+      ],
+      "result": "CapturedInput"
+    },
+    "ChildResult": {
+      "args": [
+        "TypeId"
+      ],
+      "params": [
+        "ty"
+      ],
+      "result": "OutputContext"
+    },
+    "ClockTrigger": {
+      "args": [
+        "SymbolId",
+        "Edge",
+        "Origin"
+      ],
+      "params": [
+        "symbol",
+        "edge",
+        "origin"
+      ],
+      "result": "Trigger"
+    },
+    "CombinationalTrigger": {
+      "args": [],
+      "result": "Trigger"
+    },
+    "CompoundBinary": {
+      "args": [
+        "ExprAnn",
+        "BinaryOp",
+        "CapturedInput",
+        "Expr"
+      ],
+      "params": [
+        "ann",
+        "op",
+        "lhs",
+        "rhs"
+      ],
+      "result": "CompoundContext"
+    },
+    "CompoundConvert": {
+      "args": [
+        "Conversion",
+        "CompoundContext"
+      ],
+      "params": [
+        "conversion",
+        "operand"
+      ],
+      "result": "CompoundContext"
+    },
+    "CompoundRhs": {
+      "args": [
+        "CompoundContext"
+      ],
+      "params": [
+        "context"
+      ],
+      "result": "AssignRhs"
+    },
+    "ConcreteParameter": {
+      "args": [
+        "SymbolId",
+        "TypedConstant"
+      ],
+      "params": [
+        "symbol",
+        "value"
+      ],
+      "result": "ConfigValue"
+    },
+    "ConstantSymbol": {
+      "args": [],
+      "result": "ValueRole"
+    },
+    "ContextPropagated": {
+      "args": [],
+      "result": "DerivedRole"
+    },
+    "ContinuousItem": {
+      "args": [
+        "Continuous"
+      ],
+      "params": [
+        "continuous"
+      ],
+      "result": "Item"
+    },
+    "CountOnes": {
+      "args": [],
+      "result": "BuiltinValueOp"
+    },
+    "DeclarationInitItem": {
+      "args": [
+        "DeclarationInitialization"
+      ],
+      "params": [
+        "initialization"
+      ],
+      "result": "Item"
+    },
+    "DeclaredFourState": {
+      "args": [],
+      "result": "StateDomain"
+    },
+    "DeclaredTwoState": {
+      "args": [],
+      "result": "StateDomain"
+    },
+    "Decrement": {
+      "args": [],
+      "result": "IncDec"
+    },
+    "DefId": {
+      "args": [
+        "N"
+      ],
+      "result": "DefinitionId"
+    },
+    "DirectRhs": {
+      "args": [
+        "Expr"
+      ],
+      "params": [
+        "expr"
+      ],
+      "result": "AssignRhs"
+    },
+    "EAggregate": {
+      "args": [
+        "ExprAnn",
+        "PatternForm",
+        "AggregatePlacement",
+        "ExprSeq"
+      ],
+      "params": [
+        "ann",
+        "form",
+        "placement",
+        "elements"
+      ],
+      "result": "Expr"
+    },
+    "EBinary": {
+      "args": [
+        "ExprAnn",
+        "BinaryOp",
+        "Expr",
+        "Expr"
+      ],
+      "params": [
+        "ann",
+        "op",
+        "lhs",
+        "rhs"
+      ],
+      "result": "Expr"
+    },
+    "EBuiltinValue": {
+      "args": [
+        "ExprAnn",
+        "BuiltinValueOp",
+        "Expr"
+      ],
+      "params": [
+        "ann",
+        "op",
+        "operand"
+      ],
+      "result": "Expr"
+    },
+    "ECall": {
+      "args": [
+        "ExprAnn",
+        "FunctionId",
+        "ExprSeq"
+      ],
+      "params": [
+        "ann",
+        "function_id",
+        "arguments"
+      ],
+      "result": "Expr"
+    },
+    "EConcat": {
+      "args": [
+        "ExprAnn",
+        "ExprSeq"
+      ],
+      "params": [
+        "ann",
+        "operands"
+      ],
+      "result": "Expr"
+    },
+    "EConditional": {
+      "args": [
+        "ExprAnn",
+        "Expr",
+        "Expr",
+        "Expr"
+      ],
+      "params": [
+        "ann",
+        "cond",
+        "if_true",
+        "if_false"
+      ],
+      "result": "Expr"
+    },
+    "ECons": {
+      "args": [
+        "Expr",
+        "ExprSeq"
+      ],
+      "params": [
+        "head",
+        "tail"
+      ],
+      "result": "ExprSeq"
+    },
+    "EConstant": {
+      "args": [
+        "ExprAnn",
+        "TypedConstant"
+      ],
+      "params": [
+        "ann",
+        "constant"
+      ],
+      "result": "Expr"
+    },
+    "EConvert": {
+      "args": [
+        "ExprAnn",
+        "Conversion",
+        "Expr"
+      ],
+      "params": [
+        "ann",
+        "conversion",
+        "operand"
+      ],
+      "result": "Expr"
+    },
+    "EMember": {
+      "args": [
+        "ExprAnn",
+        "Expr",
+        "FieldId"
+      ],
+      "params": [
+        "ann",
+        "base",
+        "field"
+      ],
+      "result": "Expr"
+    },
+    "ENil": {
+      "args": [],
+      "result": "ExprSeq"
+    },
+    "ERead": {
+      "args": [
+        "ExprAnn",
+        "SymbolId"
+      ],
+      "params": [
+        "ann",
+        "symbol"
+      ],
+      "result": "Expr"
+    },
+    "EReplicate": {
+      "args": [
+        "ExprAnn",
+        "N",
+        "Expr"
+      ],
+      "params": [
+        "ann",
+        "count",
+        "operand"
+      ],
+      "result": "Expr"
+    },
+    "ESelect": {
+      "args": [
+        "ExprAnn",
+        "Expr",
+        "Selection"
+      ],
+      "params": [
+        "ann",
+        "base",
+        "selection"
+      ],
+      "result": "Expr"
+    },
+    "EUnary": {
+      "args": [
+        "ExprAnn",
+        "UnaryOp",
+        "Expr"
+      ],
+      "params": [
+        "ann",
+        "op",
+        "operand"
+      ],
+      "result": "Expr"
+    },
+    "ElementIndex": {
+      "args": [
+        "Expr"
+      ],
+      "params": [
+        "index"
+      ],
+      "result": "Selection"
+    },
+    "ExactCase": {
+      "args": [],
+      "result": "CaseMode"
+    },
+    "ExpandedGenerateOrigin": {
+      "args": [],
+      "result": "DerivedRole"
+    },
+    "ExplicitEvents": {
+      "args": [
+        "NonEmpty EdgeEvent"
+      ],
+      "params": [
+        "events"
+      ],
+      "result": "Trigger"
+    },
+    "ExplicitOpen": {
+      "args": [],
+      "result": "OpenReason"
+    },
+    "Falling": {
+      "args": [],
+      "result": "Edge"
+    },
+    "FieldDefinition": {
+      "args": [],
+      "result": "DefinitionKind"
+    },
+    "FixedPart": {
+      "args": [
+        "DeclRange"
+      ],
+      "params": [
+        "bounds"
+      ],
+      "result": "Selection"
+    },
+    "FlId": {
+      "args": [
+        "N"
+      ],
+      "result": "FileId"
+    },
+    "FldId": {
+      "args": [
+        "N"
+      ],
+      "result": "FieldId"
+    },
+    "FnId": {
+      "args": [
+        "N"
+      ],
+      "result": "FunctionId"
+    },
+    "FormalInput": {
+      "args": [],
+      "result": "ValueRole"
+    },
+    "FrontendComputedTypeOrigin": {
+      "args": [],
+      "result": "NoSourceKind"
+    },
+    "FunctionDefinition": {
+      "args": [],
+      "result": "DefinitionKind"
+    },
+    "FunctionOwner": {
+      "args": [
+        "FunctionId"
+      ],
+      "params": [
+        "function_id"
+      ],
+      "result": "Owner"
+    },
+    "FunctionResult": {
+      "args": [],
+      "result": "ValueRole"
+    },
+    "FunctionScope": {
+      "args": [],
+      "result": "ScopeKind"
+    },
+    "GenerateScope": {
+      "args": [],
+      "result": "ScopeKind"
+    },
+    "GenvarConstant": {
+      "args": [],
+      "result": "ValueRole"
+    },
+    "ImplicitInserted": {
+      "args": [],
+      "result": "DerivedRole"
+    },
+    "Increment": {
+      "args": [],
+      "result": "IncDec"
+    },
+    "IndexedPartDown": {
+      "args": [
+        "Expr",
+        "positive"
+      ],
+      "params": [
+        "base",
+        "width"
+      ],
+      "result": "Selection"
+    },
+    "IndexedPartUp": {
+      "args": [
+        "Expr",
+        "positive"
+      ],
+      "params": [
+        "base",
+        "width"
+      ],
+      "result": "Selection"
+    },
+    "InitialProcess": {
+      "args": [],
+      "result": "ProcessKeyword"
+    },
+    "InitialTrigger": {
+      "args": [],
+      "result": "Trigger"
+    },
+    "InputDefault": {
+      "args": [
+        "Expr"
+      ],
+      "params": [
+        "expr"
+      ],
+      "result": "PortBinding"
+    },
+    "InputStorage": {
+      "args": [],
+      "result": "ValueRole"
+    },
+    "InputValue": {
+      "args": [
+        "Expr"
+      ],
+      "params": [
+        "expr"
+      ],
+      "result": "PortBinding"
+    },
+    "InstId": {
+      "args": [
+        "N"
+      ],
+      "result": "InstanceId"
+    },
+    "InstanceOwner": {
+      "args": [
+        "InstanceId"
+      ],
+      "params": [
+        "instance"
+      ],
+      "result": "Owner"
+    },
+    "InternalNet": {
+      "args": [],
+      "result": "ValueRole"
+    },
+    "IteratorLocal": {
+      "args": [],
+      "result": "ValueRole"
+    },
+    "LConcat": {
+      "args": [
+        "ExprAnn",
+        "LValueSeq"
+      ],
+      "params": [
+        "ann",
+        "targets"
+      ],
+      "result": "LValue"
+    },
+    "LCons": {
+      "args": [
+        "LValue",
+        "LValueSeq"
+      ],
+      "params": [
+        "head",
+        "tail"
+      ],
+      "result": "LValueSeq"
+    },
+    "LMember": {
+      "args": [
+        "ExprAnn",
+        "LValue",
+        "FieldId"
+      ],
+      "params": [
+        "ann",
+        "base",
+        "field"
+      ],
+      "result": "LValue"
+    },
+    "LNil": {
+      "args": [],
+      "result": "LValueSeq"
+    },
+    "LSelect": {
+      "args": [
+        "ExprAnn",
+        "LValue",
+        "Selection"
+      ],
+      "params": [
+        "ann",
+        "base",
+        "selection"
+      ],
+      "result": "LValue"
+    },
+    "LSymbol": {
+      "args": [
+        "ExprAnn",
+        "SymbolId"
+      ],
+      "params": [
+        "ann",
+        "symbol"
+      ],
+      "result": "LValue"
+    },
+    "LocalAutomatic": {
+      "args": [],
+      "result": "ValueRole"
+    },
+    "LoopScope": {
+      "args": [],
+      "result": "ScopeKind"
+    },
+    "MaskLabel": {
+      "args": [
+        "CaseMask"
+      ],
+      "params": [
+        "mask"
+      ],
+      "result": "CaseLabel"
+    },
+    "ModuleDefinition": {
+      "args": [],
+      "result": "DefinitionKind"
+    },
+    "ModuleScope": {
+      "args": [],
+      "result": "ScopeKind"
+    },
+    "MutableVariable": {
+      "args": [],
+      "result": "ValueRole"
+    },
+    "Named": {
+      "args": [],
+      "result": "AssociationForm"
+    },
+    "NamedBlock": {
+      "args": [
+        "string"
+      ],
+      "params": [
+        "name"
+      ],
+      "result": "BlockName"
+    },
+    "NamedShorthand": {
+      "args": [],
+      "result": "AssociationForm"
+    },
+    "NoNet": {
+      "args": [],
+      "result": "NetKind"
+    },
+    "NoQualifier": {
+      "args": [],
+      "result": "Qualifier"
+    },
+    "NoSourceOrigin": {
+      "args": [
+        "NoSourceKind"
+      ],
+      "params": [
+        "reason"
+      ],
+      "result": "Origin"
+    },
+    "Nonblocking": {
+      "args": [],
+      "result": "AssignKind"
+    },
+    "OccId": {
+      "args": [
+        "N"
+      ],
+      "result": "OccurrenceId"
+    },
+    "OmittedAssociation": {
+      "args": [],
+      "result": "OpenReason"
+    },
+    "OneHot": {
+      "args": [],
+      "result": "BuiltinValueOp"
+    },
+    "OneHotZero": {
+      "args": [],
+      "result": "BuiltinValueOp"
+    },
+    "OpenOutput": {
+      "args": [
+        "OpenReason"
+      ],
+      "params": [
+        "reason"
+      ],
+      "result": "PortBinding"
+    },
+    "OutputConvert": {
+      "args": [
+        "Conversion",
+        "OutputContext"
+      ],
+      "params": [
+        "conversion",
+        "operand"
+      ],
+      "result": "OutputContext"
+    },
+    "OutputStorage": {
+      "args": [],
+      "result": "ValueRole"
+    },
+    "OutputValue": {
+      "args": [
+        "LValue",
+        "OutputContext"
+      ],
+      "params": [
+        "target",
+        "context"
+      ],
+      "result": "PortBinding"
+    },
+    "PackageDefinition": {
+      "args": [],
+      "result": "DefinitionKind"
+    },
+    "PackageOwner": {
+      "args": [
+        "PackageId"
+      ],
+      "params": [
+        "package_id"
+      ],
+      "result": "Owner"
+    },
+    "PackageScope": {
+      "args": [],
+      "result": "ScopeKind"
+    },
+    "PackedFieldSlot": {
+      "args": [
+        "FieldId"
+      ],
+      "params": [
+        "field"
+      ],
+      "result": "AggregateSlot"
+    },
+    "ParameterSymbol": {
+      "args": [],
+      "result": "ValueRole"
+    },
+    "PkgId": {
+      "args": [
+        "N"
+      ],
+      "result": "PackageId"
+    },
+    "PortBindingOrigin": {
+      "args": [],
+      "result": "DerivedRole"
+    },
+    "PortInput": {
+      "args": [],
+      "result": "PortDirection"
+    },
+    "PortOutput": {
+      "args": [],
+      "result": "PortDirection"
+    },
+    "Positional": {
+      "args": [],
+      "result": "AssociationForm"
+    },
+    "PositionalPattern": {
+      "args": [],
+      "result": "PatternForm"
+    },
+    "PostfixWritten": {
+      "args": [],
+      "result": "UpdateForm"
+    },
+    "PrefixWritten": {
+      "args": [],
+      "result": "UpdateForm"
+    },
+    "Priority": {
+      "args": [],
+      "result": "Qualifier"
+    },
+    "ProcId": {
+      "args": [
+        "N"
+      ],
+      "result": "ProcessId"
+    },
+    "ProcessItem": {
+      "args": [
+        "ProcessId"
+      ],
+      "params": [
+        "process_id"
+      ],
+      "result": "Item"
+    },
+    "PtId": {
+      "args": [
+        "N"
+      ],
+      "result": "PortId"
+    },
+    "ReplicatedPattern": {
+      "args": [],
+      "result": "PatternForm"
+    },
+    "Rising": {
+      "args": [],
+      "result": "Edge"
+    },
+    "RootEnvironmentOrigin": {
+      "args": [],
+      "result": "NoSourceKind"
+    },
+    "RoutedClock": {
+      "args": [
+        "SymbolId",
+        "Edge"
+      ],
+      "params": [
+        "symbol",
+        "edge"
+      ],
+      "result": "PortBinding"
+    },
+    "SAssign": {
+      "args": [
+        "Assignment"
+      ],
+      "params": [
+        "assignment"
+      ],
+      "result": "Stmt"
+    },
+    "SBlock": {
+      "args": [
+        "NodeAnn",
+        "ScopeId",
+        "BlockName",
+        "StmtSeq"
+      ],
+      "params": [
+        "ann",
+        "scope",
+        "name",
+        "body"
+      ],
+      "result": "Stmt"
+    },
+    "SCase": {
+      "args": [
+        "NodeAnn",
+        "CaseMode",
+        "Qualifier",
+        "Expr",
+        "CaseArmSeq"
+      ],
+      "params": [
+        "ann",
+        "mode",
+        "qualifier",
+        "selector",
+        "arms"
+      ],
+      "result": "Stmt"
+    },
+    "SCons": {
+      "args": [
+        "Stmt",
+        "StmtSeq"
+      ],
+      "params": [
+        "head",
+        "tail"
+      ],
+      "result": "StmtSeq"
+    },
+    "SDeclare": {
+      "args": [
+        "NodeAnn",
+        "SymbolId",
+        "option Expr"
+      ],
+      "params": [
+        "ann",
+        "symbol",
+        "initializer"
+      ],
+      "result": "Stmt"
+    },
+    "SFor": {
+      "args": [
+        "NodeAnn",
+        "ScopeId",
+        "StmtSeq",
+        "option Expr",
+        "StmtSeq",
+        "Stmt"
+      ],
+      "params": [
+        "ann",
+        "scope",
+        "init",
+        "cond",
+        "step",
+        "body"
+      ],
+      "result": "Stmt"
+    },
+    "SForeach": {
+      "args": [
+        "NodeAnn",
+        "ScopeId",
+        "Expr",
+        "list ForeachDim",
+        "Stmt"
+      ],
+      "params": [
+        "ann",
+        "scope",
+        "array",
+        "dimensions",
+        "body"
+      ],
+      "result": "Stmt"
+    },
+    "SIf": {
+      "args": [
+        "NodeAnn",
+        "Qualifier",
+        "Expr",
+        "Stmt",
+        "option Stmt"
+      ],
+      "params": [
+        "ann",
+        "qualifier",
+        "cond",
+        "then_branch",
+        "else_branch"
+      ],
+      "result": "Stmt"
+    },
+    "SIncDec": {
+      "args": [
+        "NodeAnn",
+        "LValue",
+        "IncDec",
+        "UpdateForm",
+        "Conversion"
+      ],
+      "params": [
+        "ann",
+        "target",
+        "op",
+        "form",
+        "conversion"
+      ],
+      "result": "Stmt"
+    },
+    "SNil": {
+      "args": [],
+      "result": "StmtSeq"
+    },
+    "SNull": {
+      "args": [
+        "NodeAnn"
+      ],
+      "params": [
+        "ann"
+      ],
+      "result": "Stmt"
+    },
+    "SRepeat": {
+      "args": [
+        "NodeAnn",
+        "Expr",
+        "Stmt"
+      ],
+      "params": [
+        "ann",
+        "count",
+        "body"
+      ],
+      "result": "Stmt"
+    },
+    "SReturn": {
+      "args": [
+        "NodeAnn",
+        "option Expr"
+      ],
+      "params": [
+        "ann",
+        "value"
+      ],
+      "result": "Stmt"
+    },
+    "ScId": {
+      "args": [
+        "N"
+      ],
+      "result": "ScopeId"
+    },
+    "Signed": {
+      "args": [],
+      "result": "Signedness"
+    },
+    "SigningSigned": {
+      "args": [],
+      "result": "BuiltinValueOp"
+    },
+    "SigningUnsigned": {
+      "args": [],
+      "result": "BuiltinValueOp"
+    },
+    "SrcOccId": {
+      "args": [
+        "N"
+      ],
+      "result": "SourceOccurrenceId"
+    },
+    "StaticBits": {
+      "args": [
+        "list StaticBit"
+      ],
+      "params": [
+        "bits"
+      ],
+      "result": "StaticValue"
+    },
+    "StaticCaseZ": {
+      "args": [],
+      "result": "CaseMode"
+    },
+    "StaticElements": {
+      "args": [
+        "list StaticValue"
+      ],
+      "params": [
+        "elements"
+      ],
+      "result": "StaticValue"
+    },
+    "StaticLifetime": {
+      "args": [],
+      "result": "Lifetime"
+    },
+    "StaticMaterialization": {
+      "args": [],
+      "result": "DerivedRole"
+    },
+    "StructuredPattern": {
+      "args": [],
+      "result": "PatternForm"
+    },
+    "SymId": {
+      "args": [
+        "N"
+      ],
+      "result": "SymbolId"
+    },
+    "TyAlias": {
+      "args": [
+        "DefinitionId",
+        "TypeId"
+      ],
+      "params": [
+        "definition",
+        "target"
+      ],
+      "result": "TypeDesc"
+    },
+    "TyEnum": {
+      "args": [
+        "DefinitionId",
+        "TypeId",
+        "PackedInfo",
+        "NonEmpty EnumMember"
+      ],
+      "params": [
+        "definition",
+        "base",
+        "packed",
+        "members"
+      ],
+      "result": "TypeDesc"
+    },
+    "TyId": {
+      "args": [
+        "N"
+      ],
+      "result": "TypeId"
+    },
+    "TyIntegral": {
+      "args": [
+        "AtomicIntegralInfo"
+      ],
+      "params": [
+        "info"
+      ],
+      "result": "TypeDesc"
+    },
+    "TyPackedArray": {
+      "args": [
+        "DeclRange",
+        "TypeId",
+        "PackedInfo"
+      ],
+      "params": [
+        "bounds",
+        "element",
+        "packed"
+      ],
+      "result": "TypeDesc"
+    },
+    "TyPackedStruct": {
+      "args": [
+        "DefinitionId",
+        "NonEmpty FieldId",
+        "PackedInfo"
+      ],
+      "params": [
+        "definition",
+        "members",
+        "packed"
+      ],
+      "result": "TypeDesc"
+    },
+    "TyUnpackedArray": {
+      "args": [
+        "DeclRange",
+        "TypeId"
+      ],
+      "params": [
+        "bounds",
+        "element"
+      ],
+      "result": "TypeDesc"
+    },
+    "TypeDefinition": {
+      "args": [],
+      "result": "DefinitionKind"
+    },
+    "UBitNot": {
+      "args": [],
+      "result": "UnaryOp"
+    },
+    "ULogicalNot": {
+      "args": [],
+      "result": "UnaryOp"
+    },
+    "UNeg": {
+      "args": [],
+      "result": "UnaryOp"
+    },
+    "UPlus": {
+      "args": [],
+      "result": "UnaryOp"
+    },
+    "URedAnd": {
+      "args": [],
+      "result": "UnaryOp"
+    },
+    "URedNand": {
+      "args": [],
+      "result": "UnaryOp"
+    },
+    "URedNor": {
+      "args": [],
+      "result": "UnaryOp"
+    },
+    "URedOr": {
+      "args": [],
+      "result": "UnaryOp"
+    },
+    "URedXnor": {
+      "args": [],
+      "result": "UnaryOp"
+    },
+    "URedXor": {
+      "args": [],
+      "result": "UnaryOp"
+    },
+    "Unique": {
+      "args": [],
+      "result": "Qualifier"
+    },
+    "UniqueZero": {
+      "args": [],
+      "result": "Qualifier"
+    },
+    "UnitOwner": {
+      "args": [
+        "N"
+      ],
+      "params": [
+        "index"
+      ],
+      "result": "Owner"
+    },
+    "UnitScope": {
+      "args": [],
+      "result": "ScopeKind"
+    },
+    "UnnamedBlock": {
+      "args": [],
+      "result": "BlockName"
+    },
+    "Unsigned": {
+      "args": [],
+      "result": "Signedness"
+    },
+    "ValueDeclarationDefinition": {
+      "args": [],
+      "result": "DefinitionKind"
+    },
+    "ValueLabel": {
+      "args": [
+        "Expr"
+      ],
+      "params": [
+        "expr"
+      ],
+      "result": "CaseLabel"
+    },
+    "Wildcard": {
+      "args": [],
+      "result": "AssociationForm"
+    },
+    "WireNet": {
+      "args": [],
+      "result": "NetKind"
+    },
+    "WrittenOrigin": {
+      "args": [
+        "SourceAnchor",
+        "option InstanceId"
+      ],
+      "params": [
+        "anchor",
+        "instance"
+      ],
+      "result": "Origin"
+    },
+    "false": {
+      "args": [],
+      "result": "bool"
+    },
+    "true": {
+      "args": [],
+      "result": "bool"
+    }
+  },
+  "syntax_sha256": "030d464f198fc3ebafbbb357b1d21e2e2903c474ef6f7a2fd5b0439f17f0a583"
+}
