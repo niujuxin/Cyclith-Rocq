@@ -1,11 +1,35 @@
 From Stdlib Require Import List Lia.
 Require Import Cyclith.Check.Drivers.
-From Cyclith.Activation.Exec Require Import HMap Value Operands Eval Address Statement.
+From Cyclith.Activation.Exec Require Import HMap Value Operands Region Prepare Invoke.
 From Cyclith.Activation.Spec Require Import Storage Operators Address.
-From Cyclith.Activation.Proofs Require Import Operands Eval Address Assignment.
+From Cyclith.Activation.Masked Require Import Storage Eval Address Statement.
+From Cyclith.Activation.Proofs Require Import Operands RegionLaws.
 Require Import Cyclith.Runtime.Trace.DriverRegions.
+Require Import Cyclith.Runtime.Trace.SelectorConstancy.
 Import ListNotations.
 Local Open Scope Z_scope.
+
+(* Direct masked target-shape lemmas. *)
+Lemma resolved_partial_shape d owner run env x a :
+  resolvePartialTarget d owner run env x = Done a ->
+  shapeOf d (targetType x) = Some (addressLayout a).
+Proof.
+  destruct x; cbn [resolvePartialTarget]; intro E;
+    apply next_done in E; destruct E as [l [L E]];
+    apply require_done in L;
+    repeat (apply next_done in E; destruct E as [? [_ E]]);
+    injection E as <-; exact L.
+Qed.
+
+Lemma target_shape d owner run env o target l addr :
+  UniqueKeys (type_table d) -> WFTarget d o target l ->
+  resolvePartialTarget d owner run env target = Done addr -> addressLayout addr = l.
+Proof.
+  intros U [_ W] E. apply resolved_partial_shape in E. unfold targetType,shapeOf in E.
+  apply layoutOf_sound in E. assert (T : AtLayout d (exprType (targetView target)) l) by
+    (destruct (targetView target); exact (proj1 W)).
+  destruct T as [h L]. now rewrite (unique_layout _ _ _ _ _ _ U L E).
+Qed.
 
 (* A static prefix gives an exact offset until a selector widens it. After
    widening, the containing interval, rather than an offset, is invariant. *)
@@ -96,6 +120,31 @@ Definition TraceBound d ids focuses addr := forall path lo w seg key bit rel,
   laneOffset (addressLayout addr) path (bit - startBit seg + lo) = Some rel ->
   TargetHit d ids focuses key bit rel.
 
+(* The target traversal does not prescribe an evaluator, owner, environment,
+   or analysis budget. Only successful probes may narrow a prefix. Failed
+   probes retain narrow's existing conservative, frozen-prefix behavior.
+   Selector operands are supplied independently, for read/write parity. *)
+Fixpoint probedTargets d (probe : TypeId -> Selection -> Result Region)
+    (extra : Selection -> list Span) (x : LValue) : list Access :=
+  match x with
+  | LSymbol a i => [Focus (Some (whole d i (result_type a))) false []]
+  | LSelect _ y s => map (fun a =>
+      narrow a (shapeOf d (targetType y)) (extra s)
+        (fun _ => probe (targetType y) s)) (probedTargets d probe extra y)
+  | LMember _ y fi => map (fun a => narrow a None [] (fun _ => locateField d fi))
+      (probedTargets d probe extra y)
+  | LConcat _ ys => probedTargetList d probe extra ys
+  end
+with probedTargetList d (probe : TypeId -> Selection -> Result Region)
+    (extra : Selection -> list Span) (xs : LValueSeq) : list Access :=
+  match xs with
+  | LNil => []
+  | LCons x rest => probedTargets d probe extra x ++ probedTargetList d probe extra rest
+  end.
+
+Definition contextualTargets d owner height context extra :=
+  probedTargets d (contextualSegment d owner height context) extra.
+
 Lemma trace_below d ids focuses base out u l args probe :
   TraceBound d ids focuses base -> FitsRegion (addressLayout base) out u ->
   (forall v, probe tt = Done v -> SegmentOffset l v = SegmentOffset (Some (addressLayout base)) u) ->
@@ -126,12 +175,12 @@ Qed.
 Section Bounds.
 Context (d : TypedDesign) (W : WF d).
 Context (shape_exact : forall t l, AtLayout d t l -> shapeOf d t = Some l).
-Context (window_unique : forall owner h env s w w',
+Context (window_unique : forall owner h (env : PartialEnv) s w w',
   runWindow d (ne_head (design_roots d))
-    (statementBody (runStmt d (ne_head (design_roots d))
-      (List.length (function_table d) + 32)%nat)) emptyEnv s = Done w ->
-  runWindow d owner (statementBody (runStmt d owner h)) env s = Done w' -> w=w').
-Context (selection_bounds : forall t base s out owner run env w u,
+    (statementBody (runStmtPartial d (ne_head (design_roots d))
+      (List.length (function_table d) + 32)%nat)) (fullEnv emptyEnv) s = Done w ->
+  runWindow d owner (statementBody (runStmtPartial d owner h)) env s = Done w' -> w=w').
+Context (selection_bounds : forall t base s out owner run (env : PartialEnv) w u,
   AtLayout d t base ->
   (match base,out with Unpacked _ el,_ => ArrayResult el s out
    | Packed q,Packed p => SelectionOK d t q s p | _,_ => False end) ->
@@ -163,17 +212,77 @@ Qed.
 Lemma target_type_layout o x l : WFTarget d o x l -> AtLayout d (targetType x) l.
 Proof. intros [_ F]. unfold targetType. destruct (targetView x); exact (proj1 F). Qed.
 
-Context (owner : InstanceId) (h : nat) (env : Env) (o : Owner).
-Let run := statementBody (runStmt d owner h).
+Context (owner : InstanceId) (h : nat) (env : PartialEnv) (o : Owner).
+Let run := statementBody (runStmtPartial d owner h).
+
+(* Successful analysis probes agree with this resolution. This is the only
+   semantic requirement on a probe; neither failure nor analysis fuel needs
+   a special case in the coverage proof. *)
+Lemma probed_target_trace_bound
+    (probe : TypeId -> Selection -> Result Region)
+    (extra : Selection -> list Span)
+    (agreement : forall t s w u v,
+      runWindow d owner run env s = Done w ->
+      (take layout <- require (shapeOf d t); locate d t layout w) = Done u ->
+      probe t s = Done v -> v = u) x l addr :
+  WFTarget d o x l -> resolvePartialTarget d owner run env x = Done addr ->
+  TraceBound d (destinations x) (probedTargets d probe extra x) addr.
+Proof.
+  revert l addr. induction x as [a i|a y IH s|a y IH fi|a ys IH| |y IH ys T]
+    using LValue_mut with (P0 := fun _ => True); try exact I.
+  all: intros l addr F E; pose proof (target_shape d owner run env o _ l addr (proj1 (proj1 W)) F E) as L;
+    cbn [resolvePartialTarget] in E; apply next_done in E; destruct E as [out [_ E]];
+    apply next_done in E; destruct E as [b [R E]]; cbn [destinations probedTargets].
+  - injection E as <-. cbn [addressLayout] in L. subst out.
+    apply destination_exact in R. intros path lo w seg key bit rel D [C _] B.
+    cbn [Traces] in D. subst seg. cbn [leaf] in C. subst key. cbn [startBit addressLayout] in B.
+    replace (bit-lo+lo) with bit in B by lia.
+    exact (proj2 (target_root_info owner a i l b o F R) _ _ _ B).
+  - apply next_done in E. destruct E as [w [U E]]. apply next_done in E.
+    destruct E as [u [G [= <-]]]. cbn [addressLayout] in L. subst out.
+    destruct F as [Y [_ [_ [base [B J]]]]].
+    assert (TY : WFTarget d o y base) by (split; assumption).
+    pose proof (target_type_layout _ _ _ TY) as A.
+    pose proof (target_shape d owner run env o y base b (proj1 (proj1 W)) TY R) as V. subst base.
+    eapply trace_below; [exact (IH _ b TY R)| |].
+    + exact (selection_bounds _ _ s _ _ _ _ _ _ A J U G).
+    + intros v Q.
+      assert (D : (take layout <- require (shapeOf d (targetType y));
+        locate d (targetType y) layout w) = Done u).
+      { rewrite (shape_exact _ _ A). exact G. }
+      pose proof (agreement _ _ _ _ _ U D Q) as ->.
+      now rewrite (shape_exact _ _ A).
+  - apply next_done in E. destruct E as [u [G [= <-]]]. cbn [addressLayout] in L. subst out.
+    destruct l as [p|]; [|now destruct F as [_ [_ []]]].
+    destruct F as [Y [_ [[q B] M]]]. assert (TY : WFTarget d o y (Packed q)) by (split; assumption).
+    pose proof (target_shape d owner run env o y (Packed q) b (proj1 (proj1 W)) TY R) as V.
+    pose proof (proj1 (field_exact _ _ _) G) as [f [r [_ [_ ->]]]].
+    destruct (field_bounds _ _ _ _ _ _ (target_type_layout _ _ _ TY) M G) as [N [O P]].
+    eapply trace_below; [exact (IH _ b TY R)|rewrite V; cbn [FitsRegion]; lia|].
+    intros v Q. rewrite G in Q. now injection Q as <-.
+  - injection E as <-. intros path lo w seg key bit rel D. contradiction.
+Qed.
+
+Lemma contextual_target_trace_bound n context extra x l addr :
+  PartialContextExtends context env ->
+  WFTarget d o x l -> resolvePartialTarget d owner run env x = Done addr ->
+  TraceBound d (destinations x) (contextualTargets d owner n context extra x) addr.
+Proof.
+  intros Ext F R. unfold contextualTargets.
+  eapply probed_target_trace_bound; [|exact F|exact R].
+  intros t s w u v U D Q.
+  pose proof (contextual_segment_agreement d owner n h context env t s w v Ext U Q) as V.
+  congruence.
+Qed.
 
 Lemma target_trace_bound x l addr : WFTarget d o x l ->
-  resolveTarget d owner run env x = Done addr ->
+  resolvePartialTarget d owner run env x = Done addr ->
   TraceBound d (destinations x) (targets d x) addr.
 Proof.
   revert l addr. induction x as [a i|a y IH s|a y IH fi|a ys IH| |y IH ys T]
     using LValue_mut with (P0 := fun _ => True); try exact I.
-  all: intros l addr F E; pose proof (target_shape _ _ _ _ _ _ _ _ (proj1 (proj1 W)) F E) as L;
-    cbn [resolveTarget] in E; apply next_done in E; destruct E as [out [_ E]];
+  all: intros l addr F E; pose proof (target_shape d owner run env o _ l addr (proj1 (proj1 W)) F E) as L;
+    cbn [resolvePartialTarget] in E; apply next_done in E; destruct E as [out [_ E]];
     apply next_done in E; destruct E as [b [R E]]; cbn [destinations targets].
   - injection E as <-. cbn [addressLayout] in L. subst out.
     apply destination_exact in R. intros path lo w seg key bit rel D [C _] B.
@@ -185,7 +294,7 @@ Proof.
     destruct F as [Y [_ [_ [base [B J]]]]].
     assert (TY : WFTarget d o y base) by (split; assumption).
     pose proof (target_type_layout _ _ _ TY) as A.
-    pose proof (target_shape _ _ _ _ _ _ _ _ (proj1 (proj1 W)) TY R) as V. subst base.
+    pose proof (target_shape d owner run env o y base b (proj1 (proj1 W)) TY R) as V. subst base.
     unfold selectAccess. eapply trace_below; [exact (IH _ b TY R)| |].
     + exact (selection_bounds _ _ s _ _ _ _ _ _ A J U G).
     + intros v. unfold targetType in *. rewrite (shape_exact _ _ A). cbn [next require].
@@ -195,7 +304,7 @@ Proof.
   - apply next_done in E. destruct E as [u [G [= <-]]]. cbn [addressLayout] in L. subst out.
     destruct l as [p|]; [|now destruct F as [_ [_ []]]].
     destruct F as [Y [_ [[q B] M]]]. assert (TY : WFTarget d o y (Packed q)) by (split; assumption).
-    pose proof (target_shape _ _ _ _ _ _ _ _ (proj1 (proj1 W)) TY R) as V.
+    pose proof (target_shape d owner run env o y (Packed q) b (proj1 (proj1 W)) TY R) as V.
     pose proof (proj1 (field_exact _ _ _) G) as [f [r [_ [_ ->]]]].
     destruct (field_bounds _ _ _ _ _ _ (target_type_layout _ _ _ TY) M G) as [N [O P]].
     eapply trace_below; [exact (IH _ b TY R)|rewrite V; cbn [FitsRegion]; lia|].

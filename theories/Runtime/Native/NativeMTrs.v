@@ -1,6 +1,6 @@
 From Stdlib Require Export List.
-From Cyclith.Runtime Require Export Native.StateCodec Native.ClockCheck Core.PatchFits.
-From Cyclith.Runtime Require Import Comb.ConcreteComb.
+From Cyclith.Runtime Require Export Native.StateCodec Native.ClockCheck Core.PatchFitsBase.
+From Cyclith.Runtime Require Import Comb.ConcreteCombBase.
 Import ListNotations.
 
 (* Direct execution of the native cycle function, committing its update. *)
@@ -74,16 +74,6 @@ Proof. destruct r; try discriminate. assumption. Defined.
 Lemma checkedValue_spec {A} (r : Result A) ok : r = Done (checkedValue r ok).
 Proof. destruct r; try discriminate. reflexivity. Qed.
 
-Definition checkedMTrs (I F : Type) `{StructuredState I} `{StructuredState F}
-    (rt : ConcreteCycleRuntime) (n h : nat)
-    (inputs : succeeded (concreteInputs rt) = true)
-    (outputs : succeeded (concreteOutputs rt) = true) : MTrs.
-Proof.
-  refine (checkedValue (@concreteMTrs_rep_n I F _ _ rt n h) _).
-  unfold concreteMTrs_rep_n. rewrite (checkedValue_spec _ inputs), (checkedValue_spec _ outputs).
-  reflexivity.
-Defined.
-
 (* FlopsFit intentionally permits omitted values. Check coverage separately
    so a missing Python field cannot pass the generated shape check. *)
 Definition flopsCompleteWith (d : TypedDesign) comb symbols :=
@@ -118,11 +108,3 @@ Proof.
   intros [Same _]%Bool.andb_true_iff. apply snapshotIdentical_spec in Same. subst t.
   exact (assembleFlops_sound d (fun _ => None) _ _ _ _ E).
 Qed.
-
-Definition nativeBoundary d : CheckedBoundary :=
-  {| checked_boundary :=
-       {| boundary_state := FlopsFit d emptyEtrs (rootInstance d);
-          boundary_patch := UpdateFits d emptyEtrs (rootInstance d);
-          boundary_preserves := trsT_flops_fit d emptyEtrs (rootInstance d) |};
-     check_state := checkNativeState d;
-     check_state_sound := checkNativeState_sound d |}.

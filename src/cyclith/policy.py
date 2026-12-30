@@ -5,18 +5,29 @@ import resource
 from .schema import ROOT, SRC, digest, require, Rejected
 
 
-def limits(*, cpu_seconds=120, memory_mb=4096):
+def limits(*, cpu_seconds=300, memory_mb=4096):
     resource.setrlimit(resource.RLIMIT_AS, (memory_mb * 1024**2, memory_mb * 1024**2))
     resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
     resource.setrlimit(resource.RLIMIT_FSIZE, (32 * 1024**2, 32 * 1024**2))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
 
+_PATH_SPLIT_RE = re.compile(r"[/\\]")
+_MACRO_RE = re.compile(r"`([A-Za-z_][A-Za-z_0-9$]*)")
+_IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z_0-9$]*")
+_INCLUDE_TARGET_RE = re.compile(r'[ \t]+"([^"\r\n\0]+)"')
+_NETTYPE_ARG_RE = re.compile(r"[ \t]+([A-Za-z_][A-Za-z_0-9$]*)")
+_DEFINE_RE = re.compile(r"`define\s+([A-Za-z_][A-Za-z_0-9$]*)")
+_TRANSLATE_RE = re.compile(r"\btranslate[_ ]?(?:off|on)\b", re.I)
+_PRAGMA_START_RE = re.compile(r"[\s*]*(?:synopsys|verilator|slang|pragma)\b", re.I)
+_PRAGMA_LINE_RE = re.compile(r"\n[\s*]*(?:synopsys|verilator|slang|pragma)\b", re.I)
+
+
 def safe_include_relpath(rel):
     require(isinstance(rel, str) and bool(rel) and "\0" not in rel and
             "\r" not in rel and "\n" not in rel, "unadmitted include path")
     require(not rel.startswith(("/", "\\")), "unadmitted include path: " + rel)
-    parts = re.split(r"[/\\]", rel)
+    parts = _PATH_SPLIT_RE.split(rel)
     require(all(part and part != ".." for part in parts), "unadmitted include path: " + rel)
     return "/".join(parts)
 
@@ -48,20 +59,20 @@ def extract_includes(data):
             if text.startswith("``", i) or text.startswith('`"', i):
                 i += 2
                 continue
-            match = re.match(r"`([A-Za-z_][A-Za-z_0-9$]*)", text[i:])
+            match = _MACRO_RE.match(text, i)
             if match is None:
                 i += 1
                 continue
             if match[1] == "include":
-                inc_match = re.match(r'[ \t]+"([^"\r\n\0]+)"', text[i + len(match[0]):])
+                inc_match = _INCLUDE_TARGET_RE.match(text, match.end())
                 if inc_match is not None:
                     found.append(safe_include_relpath(inc_match[1]))
-                    i += len(match[0]) + len(inc_match[0])
+                    i = inc_match.end()
                     continue
-            i += len(match[0])
+            i = match.end()
         elif text[i].isalpha() or text[i] == "_":
-            match = re.match(r"[A-Za-z_][A-Za-z_0-9$]*", text[i:])
-            i += len(match[0]) if match is not None else 1
+            match = _IDENT_RE.match(text, i)
+            i = match.end() if match is not None else i + 1
         else:
             i += 1
     return found
@@ -78,7 +89,7 @@ def source_gate(data, defines=(), *, allow_includes=False):
     # constructs and attributes are reviewed on Slang's complete SyntaxTree.
     macros = set(definition.partition("=")[0] for definition in defines)
     macros.update({"__FILE__", "__LINE__"})
-    macros.update(re.findall(r"`define\s+([A-Za-z_][A-Za-z_0-9$]*)", text))
+    macros.update(_DEFINE_RE.findall(text))
     directives = {"define", "undef", "ifdef", "ifndef", "elsif", "else", "endif"}
     forbidden_directives = {"timescale", "resetall",
         "celldefine", "endcelldefine", "unconnected_drive", "nounconnected_drive",
@@ -95,14 +106,10 @@ def source_gate(data, defines=(), *, allow_includes=False):
             require(not block or end >= 0, "unterminated comment")
             if end < 0:
                 end = len(text)
-            comment_body = text[i + 2 : end]
             require(
-                not re.search(r"\btranslate[_ ]?(?:off|on)\b", comment_body, re.I)
-                and not re.search(
-                    r"(?:^|\n)[\s*]*(?:synopsys|verilator|slang|pragma)\b",
-                    comment_body,
-                    re.I,
-                ),
+                not _TRANSLATE_RE.search(text, i + 2, end)
+                and not _PRAGMA_START_RE.match(text, i + 2, end)
+                and not _PRAGMA_LINE_RE.search(text, i + 2, end),
                 "unadmitted comment directive",
             )
             i = end + (2 if block else 0)
@@ -122,30 +129,30 @@ def source_gate(data, defines=(), *, allow_includes=False):
             if text.startswith("``", i) or text.startswith('`"', i):
                 i += 2
                 continue
-            match = re.match(r"`([A-Za-z_][A-Za-z_0-9$]*)", text[i:])
+            match = _MACRO_RE.match(text, i)
             require(match is not None, "invalid preprocessing token")
             name = match[1]
             if name == "default_nettype":
-                arg_match = re.match(r"[ \t]+([A-Za-z_][A-Za-z_0-9$]*)", text[i + len(match[0]):])
+                arg_match = _NETTYPE_ARG_RE.match(text, match.end())
                 require(arg_match is not None and arg_match[1] in {"none", "wire"},
                         "unadmitted default_nettype")
-                i += len(match[0]) + len(arg_match[0])
+                i = arg_match.end()
                 continue
             if name == "include":
                 require(allow_includes, "unadmitted preprocessing directive/macro: include")
-                inc_match = re.match(r'[ \t]+"([^"\r\n\0]+)"', text[i + len(match[0]):])
+                inc_match = _INCLUDE_TARGET_RE.match(text, match.end())
                 require(inc_match is not None, "unadmitted include target")
                 safe_include_relpath(inc_match[1])
-                i += len(match[0]) + len(inc_match[0])
+                i = inc_match.end()
                 continue
             require(name not in forbidden_directives and
                     (name in directives or name in macros),
                     "unadmitted preprocessing directive/macro: " + name)
-            i += len(match[0])
+            i = match.end()
         elif text[i].isalpha() or text[i] == "_":
-            match = re.match(r"[A-Za-z_][A-Za-z_0-9$]*", text[i:])
+            match = _IDENT_RE.match(text, i)
             require(match is not None, "unsupported identifier encoding")
-            i += len(match[0])
+            i = match.end()
         else:
             i += 1
 

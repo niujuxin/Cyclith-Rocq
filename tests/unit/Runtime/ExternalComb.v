@@ -1,6 +1,6 @@
 From Stdlib Require Import List String.
 Require Import Cyclith.Runtime.Comb.ExternalComb.
-Require Import Cyclith.Runtime.Comb.ConcreteComb.
+Require Import Cyclith.Runtime.Comb.ConcreteCombBase.
 Require Import Cyclith.IR.IR.
 Require Import Cyclith.Check.Core.Layout.
 Require Import Cyclith.Activation.Exec.Operands.

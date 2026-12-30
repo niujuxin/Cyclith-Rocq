@@ -1,6 +1,6 @@
 From Stdlib Require Import List Bool Arith Lia.
 Require Export Cyclith.Runtime.Comb.CombOriginExternal.
-Require Import Cyclith.Runtime.Core.Initial.
+Require Import Cyclith.Runtime.Core.InitialBase.
 Import ListNotations.
 
 Lemma enumeratedBody_complete d clocks external owner e body fuel path :

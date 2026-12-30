@@ -241,3 +241,11 @@ Proof.
     + rewrite app_nth2 by (rewrite toLSB_length; lia).
       rewrite toLSB_length, toLSB_nth by lia. f_equal. lia.
 Qed.
+
+Lemma sliceBits_zero n (x : bits (Z.pos n)) : sliceBits 0 n x = Some x.
+Proof.
+  unfold sliceBits. rewrite Z.add_0_l, Z.leb_refl. cbn.
+  rewrite Z.leb_refl. f_equal. apply Zmod.to_Z_inj.
+  change (Zmod.unsigned (bits.of_Z (Z.pos n) (Zmod.unsigned x)) = Zmod.unsigned x).
+  rewrite bits.unsigned_of_Z_small; [reflexivity|apply bits.unsigned_range; lia].
+Qed.

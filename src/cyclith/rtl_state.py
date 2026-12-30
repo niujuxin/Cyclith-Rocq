@@ -10,6 +10,7 @@ class Pin:
     symbol: int
     width: int
     dimensions: tuple[int, ...]
+    mixed: bool = False
 
 
 @dataclass
@@ -53,7 +54,13 @@ def stores(body):
 
 
 def state_schema(d):
-    """Return the inline tree, all top pins and the first routed demand."""
+    """Return the inline tree, all top pins and the first routed demand.
+
+    Edge-written storage retains its full declared layout, including mixed
+    edge/comb symbols. ``Pin.mixed`` records conservative whole-symbol
+    ownership, not a lane mask or a canonicality check. Pure edge fields and
+    port pins keep their historical shape and default flag.
+    """
     instances, ports = d["instance_table"], d["port_table"]
     root, = d["design_roots"]
     edge, comb, links = {}, set(), {}
@@ -85,7 +92,7 @@ def state_schema(d):
             elif b["kind"] == "OutputValue":
                 comb.update(targets(b["target"]))
 
-    def field(name, symbol, ty):
+    def field(name, symbol, ty, mixed=False):
         dims, seen = [], set()
         while True:
             require(ty not in seen, "cyclic RTL type")
@@ -100,12 +107,14 @@ def state_schema(d):
             else:
                 packed = (desc["info"]["atomic_packed"] if desc["kind"] == "TyIntegral"
                           else desc["packed"])
-                return Pin(name, number(symbol), packed["packed_width"], tuple(dims))
+                return Pin(name, number(symbol), packed["packed_width"], tuple(dims), mixed)
 
     def node(j):
         e = instances[j]
-        written = edge.get(j, set()) - comb
-        flops = [field(s["symbol_name"], k, s["symbol_type"])
+        written = edge.get(j, set())
+        # Static block variables are InstanceOwner storage too: do not filter
+        # them by lexical scope (in particular, assignment-style loop indices).
+        flops = [field(s["symbol_name"], k, s["symbol_type"], k in comb)
                  for k, s in d["symbol_table"].items() if k in written and
                  s["symbol_owner"] == {"kind": "InstanceOwner", "instance": j} and
                  s["symbol_lifetime"] == "StaticLifetime" and

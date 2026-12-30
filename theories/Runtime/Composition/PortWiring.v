@@ -1,5 +1,5 @@
 From Stdlib Require Import List ListDec String FMapPositive.
-Require Import Cyclith.Runtime.Cycle.MTrs.
+Require Import Cyclith.Runtime.Cycle.MTrsBase.
 Require Import Cyclith.Runtime.Comb.ExternalComb.
 Require Import Cyclith.IR.IR.
 Require Import Cyclith.Activation.Exec.HMap.
@@ -104,26 +104,4 @@ Proof.
   unfold namedPort. intro E. apply find_some in E as [Hin Hit].
   apply in_map_iff in Hin as [p [Eq Pin]]. subst q.
   exists p. repeat split; auto. apply String.eqb_eq. exact Hit.
-Qed.
-
-Theorem externalOutput_ports_equal d parent h path node e xs ys o y rows :
-  PortsEqual xs ys o y ->
-  map (externalOutput d parent h path node e (map combPortOf xs) o) rows =
-  map (externalOutput d parent h path node e (map combPortOf ys) y) rows.
-Proof.
-  intros [Names Values]. destruct Names as [Nx [Ny Match]].
-  apply map_ext. intro row. unfold externalOutput.
-  destruct (namedPort (map combPortOf xs) (port_name (snd row))) as [px|] eqn:Px.
-  - destruct (namedPort_member_descriptor xs _ _ Px) as [p [PIn [<- Name]]].
-    destruct (proj1 (Match _ (port_desc_layout p))
-      (ex_intro _ p (conj PIn (conj Name eq_refl)))) as [q [QIn [Q L]]].
-    rewrite (namedPort_map_some _ _ q Ny QIn Q).
-    cbn [require next combPortOf comb_port_layout comb_port_symbol lookup enter own].
-    now rewrite L,(Values p q PIn QIn ltac:(congruence)).
-  - destruct (namedPort (map combPortOf ys) (port_name (snd row))) as [py|] eqn:Py;
-      [|reflexivity].
-    destruct (namedPort_member_descriptor ys _ _ Py) as [q [QIn [_ Name]]].
-    destruct (proj2 (Match _ (port_desc_layout q))
-      (ex_intro _ q (conj QIn (conj Name eq_refl)))) as [p [PIn [P _]]].
-    rewrite (namedPort_map_some _ _ p Nx PIn P) in Px. discriminate.
 Qed.

@@ -1,5 +1,5 @@
-From Stdlib Require Import List ListDec String FMapPositive.
-Require Import Cyclith.Runtime.Comb.ConcreteComb.
+From Stdlib Require Import List ListDec String FMapPositive Lia.
+Require Import Cyclith.Runtime.Comb.ConcreteCombBase.
 Require Import Cyclith.IR.IR.
 Require Import Cyclith.Check.Core.Layout.
 Require Import Cyclith.Check.Core.Tables.
@@ -7,11 +7,10 @@ Require Import Cyclith.Check.Clock.
 Require Import Cyclith.Activation.Exec.Value.
 Require Import Cyclith.Activation.Exec.HMap.
 Require Import Cyclith.Activation.Exec.Operands.
-Require Import Cyclith.Activation.Exec.Eval.
-Require Import Cyclith.Activation.Exec.Output.
-Require Import Cyclith.Activation.Exec.Deposit.
 Require Import Cyclith.Activation.Spec.Operands.
 Require Import Cyclith.Activation.Spec.Address.
+Require Import Cyclith.Activation.Proofs.Operands.
+Require Import Cyclith.Activation.Proofs.RegionLaws.
 Import ListNotations.
 
 (* Neutral adapters for the concurrently developed native MTrs records.
@@ -78,64 +77,79 @@ Definition bindingFor e id :=
   option_map association_binding
     (find (fun a => if port_id_eq_dec (associated_port a) id then true else false)
       (associations e)).
-Definition externalInput d parent child height parentNode e supplied row :=
-  let p := snd row in
-  take q <- require (namedPort supplied (port_name p));
-  take binding <- require (bindingFor e (fst row));
-  take v <- match binding with
-    | InputValue x => runExpr d parent (expressionRunner d parent height) (enter parentNode) x
-    | InputDefault x => runExpr d child (expressionRunner d child height) emptyEnv x
-    | _ => Invalid end;
-  take value <- checked (comb_port_layout q) v;
-  Done (comb_port_symbol q,value).
 Definition packInputs xs := Node
   (fold_right (fun kv m => PositiveMap.add (symbolKey (fst kv)) (snd kv) m)
     (PositiveMap.empty Value) xs) (PositiveMap.empty HMap).
-Definition externalOutput d parent height path parentNode e supplied outputs row :=
-  let p := snd row in
-  take q <- require (namedPort supplied (port_name p));
-  take v <- fetch (lookup (enter outputs) (InstanceSlot (comb_port_symbol q)));
-  take value <- checked (comb_port_layout q) v;
-  take binding <- require (bindingFor e (fst row));
-  take w <- captureOutput d parent (expressionRunner d parent height) (enter parentNode) binding value;
-  match w with
-  | None => Done []
-  | Some (a,v) => take ignored <- store (enter parentNode) a v;
-      Done [scoped path a v] end.
 
-(* Keep the sparse child update for EdgePhase. Comb consumes only snd.
-   Inputs are evaluated together so Missing cannot hide a hard error. *)
+(* Inputs are evaluated together so Missing cannot hide a hard error. *)
 Definition finishIndependent {A} (rs : list (Result A)) :=
   match CombSettling.hardErrors rs with
   | O => collect (fun r => r) rs
   | rank => CombSettling.raiseHard rank end.
-Definition externalCall d clocks etrs height parent child path snapshot
-    : Result (HMap * CombEffect) :=
-  take blackbox <- require (etrs child);
-  if externalInterface d clocks child blackbox then
-    take parentNode <- require (descend path snapshot);
-    take opaque <- require (HMap.child parentNode child);
-    take e <- require (entry d child);
-    take inputs <- finishIndependent (map
-      (externalInput d parent child height parentNode e (comb_inputs blackbox))
-      (dataInputs d clocks child));
-    let result := comb_step blackbox (packInputs inputs) opaque in
-    take writes <- finishIndependent (map
-      (externalOutput d parent height path parentNode e (comb_outputs blackbox) (snd result))
-      (dataOutputs d child));
-    Done (fst result,concat writes)
-  else Invalid.
-Definition externalDriver d clocks etrs height parent child path snapshot :=
-  take result <- externalCall d clocks etrs height parent child path snapshot;
-  Done (snd result).
-Definition runTypedDesign d clocks etrs n height initial :=
-  runConcrete d clocks (selectedExternal etrs) (externalDriver d clocks etrs) n height initial.
 
-Definition typedDesignRuntime d clocks etrs initial :=
-  concreteRuntime d clocks (selectedExternal etrs) (externalDriver d clocks etrs)
-    (fun child => option_map comb_step (etrs child)) initial.
+Definition Completed {A} (r : Result A) := r = Missing \/ exists x, r = Done x.
+Definition CompletedRefines {A} (a b : Result A) :=
+  forall r, Completed r -> a = r -> b = r.
 
-Lemma external_bad_interface d clocks etrs height parent child path snapshot blackbox :
-  etrs child = Some blackbox -> externalInterface d clocks child blackbox = false ->
-  externalCall d clocks etrs height parent child path snapshot = Invalid.
-Proof. intros E B. unfold externalCall. now rewrite E; cbn; rewrite B. Qed.
+Lemma refines_completed {A} (a b : Result A) :
+  Refines a b -> CompletedRefines a b.
+Proof.
+  intros H r C E. subst r. symmetry. apply H.
+  destruct C as [->|[x ->]]; discriminate.
+Qed.
+Lemma completed_refl {A} (a : Result A) : CompletedRefines a a.
+Proof. intros r C E; exact E. Qed.
+Lemma completed_next {A B} (a b : Result A) (f g : A -> Result B) :
+  CompletedRefines a b -> (forall x, CompletedRefines (f x) (g x)) ->
+  CompletedRefines (next a f) (next b g).
+Proof.
+  intros H K r C E. destruct a; cbn in E.
+  - rewrite (H (Done a) ltac:(right; eauto) eq_refl). exact (K a r C E).
+  - rewrite (H Missing ltac:(left; reflexivity) eq_refl). exact E.
+  - destruct C as [->|[x ->]]; discriminate.
+  - destruct C as [->|[x ->]]; discriminate.
+  - destruct C as [->|[x ->]]; discriminate.
+Qed.
+
+Lemma hardErrors_zero_completed {A} (rs : list (Result A)) :
+  CombSettling.hardErrors rs = 0 -> Forall Completed rs.
+Proof.
+  induction rs as [|r rs IH]; cbn [CombSettling.hardErrors]; intro H; constructor.
+  - destruct r; cbn [CombSettling.hardRank] in H; try lia;
+      unfold Completed; eauto.
+  - apply IH. lia.
+Qed.
+
+Lemma finishIndependent_more {A} (xs ys : list (Result A)) :
+  Forall2 Refines xs ys ->
+  CompletedRefines (finishIndependent xs) (finishIndependent ys).
+Proof.
+  intro H. intros r C E.
+  assert (Z : CombSettling.hardErrors xs = 0).
+  { unfold finishIndependent in E.
+    destruct (CombSettling.hardErrors xs) as [|[|[|n]]] eqn:Q; auto;
+      destruct C as [->|[x ->]]; discriminate. }
+  assert (XY : xs = ys).
+  { pose proof (hardErrors_zero_completed xs Z) as F.
+    clear E Z C r. induction H; inversion F; subst; auto.
+    f_equal; [apply H; destruct H3 as [->|[v ->]]; discriminate|auto]. }
+  now rewrite <- XY.
+Qed.
+
+Lemma finishIndependent_done {A} (rs : list (Result A)) xs :
+  finishIndependent rs = Done xs <-> rs = map Done xs.
+Proof.
+  split.
+  - unfold finishIndependent.
+    destruct (CombSettling.hardErrors rs) as [|[|[|n]]] eqn:H; try discriminate.
+    revert xs. induction rs as [|r rs IH]; intros xs E; cbn [collect] in E.
+    + inversion E. reflexivity.
+    + apply next_done in E. destruct E as [x [R E]]. cbn in R. subst r.
+      apply next_done in E. destruct E as [tail [T E]]. inversion E; subst xs.
+      cbn [CombSettling.hardErrors CombSettling.hardRank] in H.
+      cbn. f_equal. apply IH; assumption.
+  - intro E. subst rs. unfold finishIndependent.
+    assert (H : CombSettling.hardErrors (map (@Done A) xs) = 0).
+    { induction xs; cbn; auto. }
+    rewrite H. induction xs; cbn [map collect next]; [reflexivity|now rewrite IHxs].
+Qed.

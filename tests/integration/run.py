@@ -217,11 +217,119 @@ def test_cli_rejections(tmp):
     print(f"PASS CLI rejections ({len(cases)} cases)")
 
 
+def test_partial_write_e2e(tmp):
+    arrays_sv = CORPUS / "arrays_loops" / "arrays.sv"
+    mtrs_v = tmp / "ArrayIndexMTrs.v"
+    run_cmd([
+        *CLI, "--top", "array_index", arrays_sv,
+        "--emit-mtrs", "--kernel-check", "-o", mtrs_v,
+    ])
+    verify_v = tmp / "ArrayIndexVerify.v"
+    verify_v.write_text("""From Stdlib Require Import List ZArith.
+Require Import ArrayIndexMTrs.
+Import ListNotations.
+Open Scope Z_scope.
+
+Definition mkInput (a idx : Z) : ArrayIndexMTrs.Inputs :=
+  {| in_a := bits.of_Z 4 a; in_index := bits.of_Z 1 idx |}.
+
+Definition mkOutput (y : Z) : ArrayIndexMTrs.Outputs :=
+  {| out_y := bits.of_Z 2 y |}.
+
+Example array_index_reads :
+  let inputs := map encodeState [mkInput 9 0; mkInput 9 1; mkInput 12 0; mkInput 12 1] in
+  let '(_, outs) := mtrsRun ArrayIndexMTrs.mtrs inputs (encodeState ArrayIndexMTrs.zeroFlops) in
+  map ArrayIndexMTrs.decodeOutputs outs =
+    [Some (mkOutput 1); Some (mkOutput 2); Some (mkOutput 0); Some (mkOutput 3)].
+Proof. vm_compute. reflexivity. Qed.
+
+Print Assumptions array_index_reads.
+""")
+    load = ["-Q", THEORIES, "Cyclith", "-Q", tmp, ""]
+    run_cmd([ROCQ, "compile", *load, mtrs_v])
+    compiled = run_cmd([ROCQ, "compile", *load, verify_v])
+    closed = compiled.stdout.count("Closed under the global context")
+    assert closed == 1, f"Expected 1 closed assumption, got {closed}:\n{compiled.stdout}"
+    run_cmd([
+        ROCQ, "check", "-silent", "-bytecode-compiler", "yes",
+        *load, "ArrayIndexMTrs", "ArrayIndexVerify",
+    ])
+    print("PASS partial-write masked settling end-to-end (array_index)")
+
+
+def test_bounded_mixed_fifo_e2e(tmp):
+    fifo_sv = INTEGRATION / "BoundedFifo.sv"
+    mtrs_v = tmp / "BoundedFifoMTrs.v"
+    run_cmd([
+        *CLI, "--top", "BoundedFifo", fifo_sv,
+        "--emit-mtrs", "--clock", "clk", "--reset", "rst_n", "--reset-neg",
+        "--rounds", "16", "--height", "128", "--kernel-check", "-o", mtrs_v,
+    ])
+    verify_v = tmp / "BoundedFifoVerify.v"
+    verify_v.write_text("""From Stdlib Require Import List Vector ZArith.
+Require Import BoundedFifoMTrs.
+Import ListNotations.
+Open Scope Z_scope.
+
+Definition mkIn (data : Z) (push pop : Z) : BoundedFifoMTrs.Inputs :=
+  {| in_rst_n := bits.of_Z 1 1;
+     in_mem_data := bits.of_Z 32 data;
+     in_dbg_instr_data := bits.of_Z 32 0;
+     in_mem_or_pmp_err := bits.of_Z 1 0;
+     in_mem_break_any := bits.of_Z 2 0;
+     in_mem_break_d_mode := bits.of_Z 2 0;
+     in_mem_data_predbranch := bits.of_Z 2 0;
+     in_mem_data_hwvld := bits.of_Z 2 3;
+     in_fifo_pop := bits.of_Z 1 pop;
+     in_fifo_push := bits.of_Z 1 push;
+     in_fifo_dbg_inject := bits.of_Z 1 0;
+     in_jump_now := bits.of_Z 1 0 |}.
+
+Definition obs (o : option BoundedFifoMTrs.Outputs) :=
+  match o with
+  | Some r => Some (Vector.to_list (out_fifo_valid r), Vector.to_list (out_fifo_mem r))
+  | None => None
+  end.
+
+Definition initialState :=
+  buildReset mtrs_func BoundedFifoMTrs.pkg (encodeState (mkIn 0 0 0))
+    (encodeState BoundedFifoMTrs.zeroFlops).
+
+Definition b1 (x : Z) := bits.of_Z 1 x.
+Definition b32 (x : Z) := bits.of_Z 32 x.
+
+(* Push 17, push 34, pop (feeding 51 on the comb slot 2), then observe idle (68 on slot 2). *)
+Example fifo_push_pop :
+  let inputs := map encodeState [mkIn 17 1 0; mkIn 34 1 0; mkIn 51 0 1; mkIn 68 0 0] in
+  let '(_, outs) := mtrsRun BoundedFifoMTrs.mtrs inputs initialState in
+  map (fun o => obs (BoundedFifoMTrs.decodeOutputs o)) outs =
+    [Some ([b1 0; b1 0; b1 0], [b32 0; b32 0; b32 17]);
+     Some ([b1 1; b1 0; b1 0], [b32 17; b32 17; b32 34]);
+     Some ([b1 1; b1 1; b1 0], [b32 17; b32 34; b32 51]);
+     Some ([b1 1; b1 0; b1 0], [b32 34; b32 51; b32 68])].
+Proof. vm_compute. reflexivity. Qed.
+
+Print Assumptions fifo_push_pop.
+""")
+    load = ["-Q", THEORIES, "Cyclith", "-Q", tmp, ""]
+    run_cmd([ROCQ, "compile", *load, mtrs_v])
+    compiled = run_cmd([ROCQ, "compile", *load, verify_v])
+    closed = compiled.stdout.count("Closed under the global context")
+    assert closed == 1, f"Expected 1 closed assumption, got {closed}:\n{compiled.stdout}"
+    run_cmd([
+        ROCQ, "check", "-silent", "-bytecode-compiler", "yes",
+        *load, "BoundedFifoMTrs", "BoundedFifoVerify",
+    ])
+    print("PASS bounded mixed-ownership FIFO end-to-end (BoundedFifo)")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="cyclith-integration-") as directory:
         tmp = Path(directory)
         test_counter_e2e(tmp)
         test_comb_and_params(tmp)
+        test_partial_write_e2e(tmp)
+        test_bounded_mixed_fifo_e2e(tmp)
         test_corpus(tmp)
         test_cli_rejections(tmp)
     print("PASS all integration tests")

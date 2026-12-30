@@ -91,25 +91,26 @@ and negative examples live in [`tests/corpus/`](tests/corpus/) (48 files).
   don't-care masks in `casez` are accepted).
 - **Latch-free, converging combinational logic**: Combinational blocks
   (`assign`, `always_comb`, `always @*`) must use blocking assignments only,
-  infer no latches, and settle to a unique fixed point within the configured
-  Jacobi round budget.
+  infer no latches, and settle under bit/element-level masked Jacobi settling
+  to a unique fixed point within the configured round budget.
 - **Explicit initial state**: Power-up initialization (`initial` blocks and
   variable declaration initializers) is rejected; initial register states are
   supplied explicitly in Rocq (for example, via `buildReset`).
 - **Single root and strict connectivity**: Designs must elaborate to a single
   top-level module with ANSI `input`/`output` ports, explicit net/variable
-  declarations, and disjoint drivers.
+  declarations, and disjoint bit/element-level drivers (including disjoint
+  same-symbol mixed edge/combinational ownership).
 
 ### Supported vs. Unsupported Constructs
 
 | Category | Supported | Not Supported |
 |---|---|---|
 | **Clocking & Reset** | Single top-level scalar clock (`posedge` or `negedge`); synchronous reset sampled inside clocked logic | Multiple clocks, dual-edge triggers, `iff` event conditions, asynchronous resets (`always @(posedge clk or negedge rst)`), gated or computed clock expressions |
-| **Processes & Assignments** | `assign`, `always_comb`, `always @*` / `always @(*)`, `always_ff`, single-edge `always @(posedge/negedge clk)`; blocking (`=`) and non-blocking (`<=`) assignments; partial/slice/indexed writes; compound blocking assignments | `initial` / `final` blocks, variable declaration initializers (`logic x = 0;`), inferred latches, non-blocking assignments in combinational processes or functions, compound NBA, `fork`/`join`, timed assignments (`#`, `@`) |
+| **Processes & Assignments** | `assign`, `always_comb`, `always @*` / `always @(*)`, `always_ff`, single-edge `always @(posedge/negedge clk)`; blocking (`=`) and non-blocking (`<=`) assignments; partial/slice/indexed writes; disjoint same-symbol mixed edge/combinational drivers; compound blocking assignments | `initial` / `final` blocks, variable declaration initializers (`logic x = 0;`), inferred latches, non-blocking assignments in combinational processes or functions, compound NBA, `fork`/`join`, timed assignments (`#`, `@`) |
 | **Data Types & Values** | Two-state scalars and vectors (`logic`, `bit`, `wire`, `byte`, `shortint`, `int`, `longint`, `integer`, `time`, signed/unsigned), packed arrays, fixed-size unpacked arrays, packed structs, enums, `typedef`, `parameter` / `localparam` | Four-state `X`/`Z` values, unpacked structs, unions, `real` / floating-point, `string`, dynamic or associative arrays, queues, classes, interfaces |
-| **Control Flow & Subroutines** | `if`/`else`, `case`, `casez` (with `?`/`Z` masks), `unique`/`unique0`/`priority` qualifiers, bounded `for` / `foreach` / `repeat` loops, combinational `automatic` functions (input arguments only) | `casex`, `casez` with `X` patterns, `while` / `do-while` / `forever` loops, tasks, functions with `output`/`ref` arguments or static local state |
-| **Hierarchy & Ports** | Single top-level module, nested module instances, parameter overrides (`-P`), preprocessor macros and includes (`-D`, `-I`), `generate` (`if`/`for`/`case`), packages (`import`) | Multiple top-level roots, `inout` / `ref` / non-ANSI ports, implicit nets, `localparam` overrides, `defparam`, multi-driven signals, drive strengths, gate primitives |
-| **Timing & Simulation** | Whole-cycle semantics (Jacobi combinational settling + isolated edge execution) | Delays (`#`), full IEEE 1800-2023 delta-cycle event scheduling, SVA assertions, DPI/PLI, system tasks (`$display`, `$finish`) |
+| **Control Flow & Subroutines** | `if`/`else`, `case`, `casez` (with `?`/`Z` masks), `unique`/`unique0`/`priority` qualifiers, bounded `for` / `foreach` / `repeat` loops with contextual bounded-loop footprint precision, combinational `automatic` functions (input arguments only) | `casex`, `casez` with `X` patterns, `while` / `do-while` / `forever` loops, tasks, functions with `output`/`ref` arguments or static local state |
+| **Hierarchy & Ports** | Single top-level module, nested module instances, parameter overrides (`-P`), preprocessor macros and includes (`-D`, `-I`), `generate` (`if`/`for`/`case`), packages (`import`) | Multiple top-level roots, `inout` / `ref` / non-ANSI ports, implicit nets, `localparam` overrides, `defparam`, overlapping multi-driven bits/elements, drive strengths, gate primitives |
+| **Timing & Simulation** | Whole-cycle semantics (bit/element-level masked Jacobi combinational settling + isolated edge execution), precompiled `CompiledCycle` indexed execution | Delays (`#`), full IEEE 1800-2023 delta-cycle event scheduling, SVA assertions, DPI/PLI, system tasks (`$display`, `$finish`) |
 
 ## Prerequisites
 
@@ -124,7 +125,7 @@ Tested environment: **Rocq 9.3** (Stdlib 9.2) and **Slang 9.1.0**.
 
 ## Build
 
-A single `make` builds both the Rocq theories (`theories/`, 172 `.v` modules)
+A single `make` builds both the Rocq theories (`theories/`, 180 `.v` modules)
 and the native elaborator (`build/slang-elaborator`):
 
 ```sh
@@ -154,8 +155,8 @@ PYTHONPATH=src python3 -m cyclith --top Counter Counter.sv \
 ```
 
 Emit a native transition-system module (`Inputs`, `Flops`, `Outputs`,
-`runtime`, `design_index`, `mtrs`, `asChild`, and `pkg` when `--reset` is
-given):
+`runtime`, `design_index`, `compiled_cycle`, `mtrs`, `asChild`, and `pkg` when
+`--reset` is given):
 
 ```sh
 PYTHONPATH=src python3 -m cyclith --top Counter Counter.sv \
@@ -184,8 +185,8 @@ PYTHONPATH=src python3 -m cyclith.codec INPUT.json OUTPUT.v [--certify]
 ## Verification and Audit
 
 ```sh
-make test               # Build theories, elaborator, and 30 unit tests (202 .v total)
-make audit              # Forbidden-escape scan + recursive `rocq check` (202 modules)
+make test               # Build theories, elaborator, and 32 unit tests (212 .v total)
+make audit              # Forbidden-escape scan + recursive `rocq check` (212 modules)
 make verify             # Full audit + end-to-end and corpus integration tests
 ```
 
@@ -200,11 +201,11 @@ python3 -B tests/corpus/check.py
 
 | Path | Description |
 |---|---|
-| [`theories/`](theories/) | Rocq formalization and proofs (`IR/`, `Check/`, `Activation/`, `Runtime/`; 172 `.v`) |
+| [`theories/`](theories/) | Rocq formalization and proofs (`IR/`, `Check/`, `Activation/`, `Runtime/`; 180 `.v`) |
 | [`src/elaborator/`](src/elaborator/) | C++20 Slang AST elaborator and source review |
 | [`src/schema/`](src/schema/) | IR constructor schema (`constructors.json`), generator, and C++ emitter |
 | [`src/cyclith/`](src/cyclith/) | Python driver, codec, static certification, and native `MTrs` emitter |
-| [`tests/unit/`](tests/unit/) | Rocq unit proof suites (30 `.v`) |
+| [`tests/unit/`](tests/unit/) | Rocq unit proof suites (32 `.v`) |
 | [`tests/integration/`](tests/integration/) | End-to-end import, certification, `MTrs` verification, and corpus tests |
 | [`tests/corpus/`](tests/corpus/) | 48 positive/negative SystemVerilog subset files + Icarus smoke checker |
 
@@ -213,20 +214,20 @@ Selected entry-point theorems:
 | Property | Theorem / Definition | File |
 |---|---|---|
 | Static checker soundness | `checkDesign_sound` | [`theories/Check/Check.v`](theories/Check/Check.v) |
-| Activation exactness & determinism | `execution_exact`, `execution_deterministic` | [`theories/Activation/Proofs/Stability.v`](theories/Activation/Proofs/Stability.v) |
-| Combinational Jacobi settling | `settle_sound`, `finishRound_permutation` | [`theories/Runtime/Comb/CombSettling.v`](theories/Runtime/Comb/CombSettling.v) |
-| Isolated edge execution | `EdgePhase_isolated_exact`, `EdgePhase_permutation` | [`theories/Runtime/Edge/EdgeCorrectness.v`](theories/Runtime/Edge/EdgeCorrectness.v) |
-| Whole-cycle determinism | `DesignCycle_deterministic`, `DesignCycle_exact` | [`theories/Runtime/Cycle/CycleUnique.v`](theories/Runtime/Cycle/CycleUnique.v) |
-| Bit-exact indexed execution | `indexedCycleRun_eq`, `indexedMTrs_rep_n_certified` | [`theories/Runtime/Cycle/IndexedCycle.v`](theories/Runtime/Cycle/IndexedCycle.v) |
+| Masked combinational settling & capacity | `settleLoop_sound`, `settleCapacityFrom_sound` | [`theories/Runtime/Comb/Settling.v`](theories/Runtime/Comb/Settling.v), [`theories/Runtime/Comb/Capacity.v`](theories/Runtime/Comb/Capacity.v) |
+| Edge-phase outputs & completeness | `EdgePhase_outputs_settled`, `EdgePhase_outputs_complete` | [`theories/Runtime/Edge/EdgePhase.v`](theories/Runtime/Edge/EdgePhase.v), [`theories/Runtime/Edge/Output.v`](theories/Runtime/Edge/Output.v) |
+| Whole-cycle masked exactness & determinism | `concreteMaskedCycleRun_exact`, `concreteMaskedCycleRun_deterministic` | [`theories/Runtime/Cycle/MaskedMTrs.v`](theories/Runtime/Cycle/MaskedMTrs.v), [`theories/Runtime/Composition/FlatHeight.v`](theories/Runtime/Composition/FlatHeight.v) |
+| Indexed & precompiled `CompiledCycle` execution | `indexedCycleRun_eq`, `checkedCompiledMTrs_certified` | [`theories/Runtime/Cycle/IndexedCycle.v`](theories/Runtime/Cycle/IndexedCycle.v) |
 | Compositional black-box lifting | `blackbox_cycle`, `blackbox_trace` | [`theories/Runtime/Composition/Composition.v`](theories/Runtime/Composition/Composition.v) |
 
 ## Semantic and Trust Boundary
 
 - **Proved in Rocq (axiom-free, `rocq check` verified)**: static checker
-  soundness (`checkDesign_sound`), activation specification-to-implementation
-  correspondence, strict Jacobi settling and determinism, isolated edge
-  execution and permutation invariance, bit-exact indexed execution, `MTrsOf`
-  certification rules, and conditional compositional black-box replacement.
+  soundness (`checkDesign_sound`), bit/element-level masked combinational
+  settling and capacity soundness, edge-phase output settlement and
+  completeness, whole-cycle masked exactness and determinism, bit-exact
+  indexed and precompiled `CompiledCycle` execution (`checkedCompiledMTrs_certified`),
+  and conditional compositional black-box replacement.
 - **Outside the proof kernel (trusted)**: Slang parsing and elaboration,
   the C++20/Python transport layer (mitigated by schema hashing and
   kernel-checked `StaticValid`), placeholder `WFWidthPropagation` /

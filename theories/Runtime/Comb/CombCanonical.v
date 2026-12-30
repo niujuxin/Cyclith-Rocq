@@ -5,8 +5,6 @@ Require Import Cyclith.Activation.Spec.Storage.
 Require Import Cyclith.Activation.Spec.Address.
 Require Import Cyclith.Runtime.Comb.EffectTypes.
 Require Import Cyclith.Runtime.Comb.CombSortKey.
-Require Import Cyclith.Activation.Exec.Address.
-Require Import Cyclith.Activation.Exec.Deposit.
 Import ListNotations.
 
 (* Sort whole groups, never the writes inside a group. The structural key
@@ -14,12 +12,9 @@ Import ListNotations.
    no special case. Sorting does not interpret, flatten, or coalesce lanes. *)
 Module CombEffectOrder.
   Definition t := CombEffect.
-  Definition leb (a b : t) := Pos.leb (combEffectKey (a : CombEffect)) (combEffectKey (b : CombEffect)).
+  Definition leb (a b : t) := combEffectLeb a b.
   Lemma leb_total a b : leb a b = true \/ leb b a = true.
-  Proof.
-    unfold leb. destruct (Pos.leb (combEffectKey a) (combEffectKey b)) eqn:H; [now left |].
-    right. apply Pos.leb_le. apply Pos.lt_le_incl. now apply Pos.leb_gt in H.
-  Qed.
+  Proof. apply combEffectLeb_total. Qed.
 End CombEffectOrder.
 Module CombEffectSort := Mergesort.Sort CombEffectOrder.
 
@@ -29,16 +24,10 @@ Theorem canonicalEffects_permutation es : Permutation es (canonicalEffects es).
 Proof. apply CombEffectSort.Permuted_sort. Qed.
 
 Lemma combEffectOrder_trans : Transitive (fun a b => CombEffectOrder.leb a b = true).
-Proof.
-  intros a b c; unfold CombEffectOrder.leb; rewrite !Pos.leb_le.
-  apply Pos.le_trans.
-Qed.
+Proof. intros a b c; apply combEffectLeb_trans. Qed.
 Lemma combEffectOrder_antisym a b :
   CombEffectOrder.leb a b = true -> CombEffectOrder.leb b a = true -> a = b.
-Proof.
-  unfold CombEffectOrder.leb; rewrite !Pos.leb_le; intros H K.
-  apply combEffectKey_inj; now apply Pos.le_antisym.
-Qed.
+Proof. apply combEffectLeb_antisym. Qed.
 
 Lemma combSorted_unique xs ys :
   StronglySorted (fun a b => CombEffectOrder.leb a b = true) xs ->
@@ -53,12 +42,12 @@ Proof.
     assert (AB : CombEffectOrder.leb a b = true).
     { assert (In b (a :: xs)) as H by (eapply Permutation_in; [apply Permutation_sym; exact P | now left]).
       destruct H as [<- | H].
-      - unfold CombEffectOrder.leb; apply Pos.leb_refl.
+      - apply combEffectLeb_refl.
       - now apply (proj1 (Forall_forall _ _) F). }
     assert (BA : CombEffectOrder.leb b a = true).
     { assert (In a (b :: ys)) as H by (eapply Permutation_in; [exact P | now left]).
       destruct H as [<- | H].
-      - unfold CombEffectOrder.leb; apply Pos.leb_refl.
+      - apply combEffectLeb_refl.
       - now apply (proj1 (Forall_forall _ _) TF). }
     assert (a = b) by now apply combEffectOrder_antisym. subst b.
     f_equal. apply IH; [exact TS | now apply Permutation_cons_inv in P].

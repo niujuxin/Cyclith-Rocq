@@ -56,11 +56,7 @@ def render(term, certify=False):
     helpers = ""
     if isinstance(term, RenderedTerm):
         helpers = METADATA_HELPERS
-        # Expand only these fixed aliases when storing the design. Leaving
-        # thousands of helper calls in its body slows later VM compilation;
-        # unrestricted reduction would instead evaluate user-design data.
-        term = ("Eval cbv beta delta [CyclithMetadata.anchor CyclithMetadata.written "
-                "CyclithMetadata.node CyclithMetadata.expr] in " + term.compact)
+        term = term.compact
     text = ("From Cyclith.IR Require Import IR.\n"
             "From Stdlib Require Import Ascii.\nImport ListNotations.\n"
             + helpers +
@@ -77,7 +73,7 @@ def render(term, certify=False):
     return text.encode("utf-8")
 
 
-def check(design, text, rocq, *, cpu_seconds=120, timeout=180, memory_mb=4096,
+def check(design, text, rocq, *, cpu_seconds=300, timeout=360, memory_mb=4096,
           kernel_check=False):
     """Check the exact source bytes in a private load path."""
     with tempfile.TemporaryDirectory(prefix="cyclith-certify-") as directory:

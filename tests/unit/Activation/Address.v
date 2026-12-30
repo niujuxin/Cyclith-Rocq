@@ -1,24 +1,23 @@
 Require Import Cyclith.Check.Core.CoreWF.
-Require Import Cyclith.Activation.Exec.SzBits Cyclith.Activation.Exec.Value Cyclith.Activation.Exec.HMap Cyclith.Activation.Exec.Operands Cyclith.Activation.Exec.Eval Cyclith.Activation.Exec.Address.
-Require Import Cyclith.Activation.Spec.Operators Cyclith.Activation.Spec.Address.
+Require Import Cyclith.Activation.Masked.Statement.
 Require Import CyclithTests.IR.Structure.
 Require Import CyclithTests.Check.Layout CyclithTests.Check.Expr CyclithTests.Check.Target.
 Import ListNotations.
 
 Definition val w z := VBits (number w z).
 Definition key i := InstanceSlot (SymId i).
-Definition capture := resolveTarget targets pass_owner (returnBody targets pass_owner 0).
+Definition capture e x := resolveTarget targets pass_owner 0 (fullEnv e) x.
 Definition indexEnv z := bind emptyEnv (key 0) (val 1 z).
 Definition wordAddress := RootAt (Packed (info 4)) (key 1).
 Definition bitAddress := Within (Packed (info 1)) wordAddress (Lanes 1%Z 1).
 (* [-2:1] at index 0 addresses lane one. No old word is needed. *)
 Example capture_before_binding : capture (indexEnv 0) (atIndex inputBit) = Done bitAddress /\
-  readAddress (indexEnv 0) bitAddress = Missing /\
+  readAddress (fullEnv (indexEnv 0)) bitAddress = Missing /\
   capture emptyEnv (atIndex inputBit) = Missing /\ capture emptyEnv (dest 0 0) = Invalid.
 Proof. vm_compute. repeat split. Qed.
 Definition later := bind (indexEnv 1) (key 1) (val 4 2).
-Example frozen_index : readAddress later bitAddress = Done (val 1 1) /\
-  evaluate targets pass_owner 0 later (targetView (atIndex inputBit)) = Done (val 1 0).
+Example frozen_index : readAddress (fullEnv later) bitAddress = Done (val 1 1) /\
+  runExpr targets pass_owner 0 (fullEnv later) (targetView (atIndex inputBit)) = Done (val 1 0).
 Proof. vm_compute. repeat split. Qed.
 Definition plan env x := take a <- capture env x; packedPlan a.
 Definition seg k path lo n := Build_Segment (Build_LeafAddr k path) lo n.

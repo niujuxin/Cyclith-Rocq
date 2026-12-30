@@ -1,6 +1,5 @@
 Require Import Cyclith.Check.Core.CoreWF.
-Require Import Cyclith.Activation.Exec.SzBits Cyclith.Activation.Exec.Value Cyclith.Activation.Exec.HMap Cyclith.Activation.Exec.Operands Cyclith.Activation.Exec.Operators Cyclith.Activation.Exec.Eval.
-Require Import Cyclith.Activation.Spec.Operands Cyclith.Activation.Spec.Operators Cyclith.Activation.Spec.Eval Cyclith.Activation.Spec.Claims.
+Require Import Cyclith.Activation.Masked.Statement.
 Require Import CyclithTests.IR.Structure.
 Require Import CyclithTests.Check.Layout CyclithTests.Check.Expr.
 Require Import Cyclith.Activation.Proofs.StorageLaws.
@@ -13,7 +12,7 @@ Definition lit n bs := EConstant (ann n) (Build_TypedConstant (TyId n) (StaticBi
 Definition zero := lit 1 [Bit0;Bit0;Bit0;Bit0].
 Definition neg := lit 3 [Bit1;Bit0;Bit0;Bit1].
 Definition bad := bin 1 BDiv zero zero.
-Definition probe := evaluate arithmetic (InstId 0) 0 emptyEnv.
+Definition probe := runExpr arithmetic (InstId 0) 0 (fullEnv emptyEnv).
 Example demanded_paths :
   probe (bin 0 BLogicalAnd zero bad) = Done (val 1 0) /\
   probe (bin 0 BLogicalOr neg bad) = Done (val 1 1) /\
@@ -23,7 +22,7 @@ Proof. vm_compute. repeat split. Qed.
 Example wrong_or_missing :
   probe inputBit = Missing /\ probe (lit 1 [Bit1]) = Invalid /\
   probe (lit 0 [BitX]) = Unsafe /\ probe (lit 0 [BitZ]) = Unsafe /\
-  evaluate arithmetic (InstId 0) 0 (bind emptyEnv (InstanceSlot (SymId 0)) (val 4 1)) inputBit = Invalid.
+  runExpr arithmetic (InstId 0) 0 (fullEnv (bind emptyEnv (InstanceSlot (SymId 0)) (val 4 1))) inputBit = Invalid.
 Proof. vm_compute. repeat split. Qed.
 Definition wideCount := lit 2 [Bit0;Bit0;Bit0;Bit0;Bit1].
 Example shifts : probe (bin 3 BAshr neg wideCount) = Done (val 4 15) /\

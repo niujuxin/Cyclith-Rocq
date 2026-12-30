@@ -1,12 +1,12 @@
 From Stdlib Require Import List Lia.
 Require Import Cyclith.Check.Core.CoreWF.
 Require Import Cyclith.Runtime.Trace.DriverRegions.
-Require Import Cyclith.Activation.Proofs.Deposit.
+Require Import Cyclith.Activation.Proofs.RegionLaws.
 Require Import Cyclith.Activation.Spec.Address.
 Require Import Cyclith.Activation.Spec.Deposit.
 Require Import Cyclith.Activation.Spec.Storage.
-Require Import Cyclith.Activation.Exec.Address.
-Require Import Cyclith.Activation.Exec.Deposit.
+Require Import Cyclith.Activation.Exec.Region.
+Require Import Cyclith.Activation.Exec.Prepare.
 Require Import Cyclith.Activation.Exec.HMap.
 Require Import Cyclith.Activation.Exec.Value.
 Require Import Cyclith.Activation.Exec.SzBits.

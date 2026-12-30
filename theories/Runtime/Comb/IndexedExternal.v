@@ -1,162 +1,282 @@
 From Stdlib Require Import List.
-Require Import Cyclith.IR.IR.
-Require Import Cyclith.Activation.Exec.HMap.
-Require Import Cyclith.Activation.Exec.Value.
-Require Import Cyclith.Activation.Exec.Operands.
-Require Import Cyclith.Activation.Exec.Eval.
-Require Import Cyclith.Activation.Exec.Output.
-Require Import Cyclith.Activation.Exec.Deposit.
-Require Import Cyclith.Activation.Spec.Address.
-Require Import Cyclith.Runtime.Comb.ConcreteComb.
-Require Import Cyclith.Runtime.Comb.ExternalComb.
 Require Export Cyclith.Runtime.Comb.IndexedComb.
+Require Import Cyclith.Runtime.Comb.ExternalComb.
+Require Import Cyclith.Runtime.Comb.ConcreteComb.
 Import ListNotations.
 
-Definition indexedExternalInput ix parent child height parentNode e supplied row :=
+Definition indexedMaskedExternalInput ix parent child height env e supplied row :=
   let p := snd row in
   take q <- require (namedPort supplied (port_name p));
   take binding <- require (bindingFor e (fst row));
   take v <- match binding with
-    | InputValue x => indexedRunExpr ix parent
-        (indexedExpressionRunner ix parent height) (enter parentNode) x
-    | InputDefault x => indexedRunExpr ix child
-        (indexedExpressionRunner ix child height) emptyEnv x
-    | _ => Invalid end;
+    | InputValue x => indexedRunExpr ix parent height env x
+    | InputDefault x => indexedRunExpr ix child height (fullEnv emptyEnv) x
+    | _ => Invalid
+    end;
   take value <- checked (comb_port_layout q) v;
-  Done (comb_port_symbol q,value).
+  Done (comb_port_symbol q, value).
 
-Definition indexedExternalOutput ix parent height path parentNode e supplied outputs row :=
+Lemma indexedMaskedExternalInput_eq d parent child height env e supplied row :
+  indexedMaskedExternalInput (indexDesign d) parent child height env e supplied row =
+  maskedExternalInput d parent child height env e supplied row.
+Proof.
+  unfold indexedMaskedExternalInput, maskedExternalInput.
+  destruct (require (namedPort supplied (port_name (snd row)))) as [q| | | |];
+    cbn [next]; try reflexivity.
+  destruct (require (bindingFor e (fst row))) as [binding| | | |];
+    cbn [next]; try reflexivity.
+  destruct binding; cbn [next]; try reflexivity; now rewrite indexedRunExpr_eq.
+Qed.
+
+Definition indexedMaskedExternalOutput ix parent height path env e supplied outputs row :=
   let p := snd row in
   take q <- require (namedPort supplied (port_name p));
   take v <- fetch (lookup (enter outputs) (InstanceSlot (comb_port_symbol q)));
   take value <- checked (comb_port_layout q) v;
   take binding <- require (bindingFor e (fst row));
-  take w <- indexedCaptureOutput ix parent
-    (indexedExpressionRunner ix parent height) (enter parentNode) binding value;
-  match w with
-  | None => Done []
-  | Some (a,v) => take ignored <- store (enter parentNode) a v;
-      Done [scoped path a v] end.
+  take w <- indexedCaptureOutput ix parent height env binding value;
+  Done (match w with None => [] | Some (a, v) => [scoped path a v] end).
 
-(* All design-only work is outside the snapshot closure.  In particular,
-   interface validation, port filtering, and instance lookup are shared by
-   every invocation of the compiled opaque-child call. *)
-Definition compileCall ix clocks (etrs : CombExternals) height parent child path
-    : HMap -> Result (HMap * CombEffect) :=
-  match etrs child with
-  | None => fun _ => Invalid
-  | Some blackbox =>
-    let inputs := dataInputs (idx_source ix) clocks child in
-    let outputs := dataOutputs (idx_source ix) child in
-    let interface := externalInterface (idx_source ix) clocks child blackbox in
-    let instance := ixInstance ix child in
-    if interface then fun snapshot =>
-      take parentNode <- require (descend path snapshot);
-      take opaque <- require (HMap.child parentNode child);
-      take e <- require instance;
-      take values <- finishIndependent (map
-        (indexedExternalInput ix parent child height parentNode e (comb_inputs blackbox))
-        inputs);
-      let result := comb_step blackbox (packInputs values) opaque in
-      take writes <- finishIndependent (map
-        (indexedExternalOutput ix parent height path parentNode e
-          (comb_outputs blackbox) (snd result)) outputs);
-      Done (fst result,concat writes)
-    else fun _ => Invalid
-  end.
-
-Definition compileExternalDriver ix clocks etrs height parent child path
-    : HMap -> Result CombEffect :=
-  let call := compileCall ix clocks etrs height parent child path in
-  fun snapshot => take result <- call snapshot; Done (snd result).
-
-Lemma indexedExternalInput_eq d parent child height parentNode e supplied row :
-  indexedExternalInput (indexDesign d) parent child height parentNode e supplied row =
-  externalInput d parent child height parentNode e supplied row.
+Lemma indexedMaskedExternalOutput_eq d parent height path env e supplied outputs row :
+  indexedMaskedExternalOutput (indexDesign d) parent height path env e supplied outputs row =
+  maskedExternalOutput d parent height path env e supplied outputs row.
 Proof.
-  unfold indexedExternalInput, externalInput.
-  destruct (require (namedPort supplied (port_name (snd row)))) as [q| | | |];
-    cbn; try reflexivity.
-  destruct (require (bindingFor e (fst row))) as [binding| | | |];
-    cbn; try reflexivity.
-  destruct binding; cbn; try reflexivity; now rewrite indexedDriverExpr_eq.
-Qed.
-
-Lemma indexedExternalOutput_eq d parent height path parentNode e supplied outputs row :
-  indexedExternalOutput (indexDesign d) parent height path parentNode e supplied outputs row =
-  externalOutput d parent height path parentNode e supplied outputs row.
-Proof.
-  unfold indexedExternalOutput, externalOutput.
+  unfold indexedMaskedExternalOutput, maskedExternalOutput.
   repeat (apply indexed_next_ext; [reflexivity|intro]).
   now rewrite indexedCaptureOutput_eq.
 Qed.
 
-Theorem compileCall_eq d clocks etrs height parent child path snapshot :
-  compileCall (indexDesign d) clocks etrs height parent child path snapshot =
-  externalCall d clocks etrs height parent child path snapshot.
+Definition compileCall ix clocks (etrs : CombExternals) height parent child path
+    : PartialHMap -> Result (HMap * CombEffect) :=
+  let d := idx_source ix in
+  match etrs child with
+  | None => fun _ => Invalid
+  | Some blackbox =>
+      let inputs := dataInputs d clocks child in
+      let outputs := dataOutputs d child in
+      let interface := externalInterface d clocks child blackbox in
+      let instance := ixInstance ix child in
+      if interface then fun snapshot =>
+        take env <- partialNode path snapshot;
+        take node <- require (descend path (treeData snapshot));
+        take opaque <- require (HMap.child node child);
+        take e <- require instance;
+        take values <- finishIndependent (map
+          (indexedMaskedExternalInput ix parent child height env e (comb_inputs blackbox))
+          inputs);
+        let result := comb_step blackbox (packInputs values) opaque in
+        take writes <- finishIndependent (map
+          (indexedMaskedExternalOutput ix parent height path env e
+            (comb_outputs blackbox) (snd result)) outputs);
+        Done (fst result, concat writes)
+      else fun _ => Invalid
+  end.
+
+Theorem compileCall_eq d clocks etrs h parent child path snap :
+  compileCall (indexDesign d) clocks etrs h parent child path snap =
+  maskedExternalCall d clocks etrs h parent child path snap.
 Proof.
-  unfold compileCall, externalCall.
-  destruct (etrs child) as [blackbox|]; cbn; [|reflexivity].
+  unfold compileCall, maskedExternalCall.
+  change (idx_source (indexDesign d)) with d.
+  destruct (etrs child) as [blackbox|]; cbn [require next]; [|reflexivity].
   destruct (externalInterface d clocks child blackbox); [|reflexivity].
-  rewrite ixInstance_eq. change (table_lookup instance_id_eq_dec child
-    (instance_table d)) with (entry d child).
-  destruct (require (descend path snapshot)) as [h| | | |]; cbn; try reflexivity.
-  destruct (require (HMap.child h child)) as [opaque| | | |]; cbn; try reflexivity.
-  destruct (require (entry d child)) as [i| | | |]; cbn; try reflexivity.
-  assert (I : map (indexedExternalInput (indexDesign d) parent child height h i
+  rewrite ixInstance_eq. fold (entry d child).
+  destruct (partialNode path snap) as [env| | | |]; cbn [next]; try reflexivity.
+  destruct (require (descend path (treeData snap))) as [node| | | |]; cbn [next]; try reflexivity.
+  destruct (require (HMap.child node child)) as [opaque| | | |]; cbn [next]; try reflexivity.
+  destruct (require (entry d child)) as [e| | | |]; cbn [next]; try reflexivity.
+  assert (I : map (indexedMaskedExternalInput (indexDesign d) parent child h env e
       (comb_inputs blackbox)) (dataInputs d clocks child) =
-    map (externalInput d parent child height h i (comb_inputs blackbox))
+    map (maskedExternalInput d parent child h env e (comb_inputs blackbox))
       (dataInputs d clocks child)).
-  { apply map_ext. intro row. apply indexedExternalInput_eq. }
+  { apply map_ext. intro row. apply indexedMaskedExternalInput_eq. }
   rewrite I.
-  destruct (finishIndependent (map
-    (externalInput d parent child height h i (comb_inputs blackbox))
-    (dataInputs d clocks child))); cbn; try reflexivity.
+  destruct (finishIndependent _); cbn [next]; try reflexivity.
   assert (O : forall outputs,
-    map (indexedExternalOutput (indexDesign d) parent height path h i
+    map (indexedMaskedExternalOutput (indexDesign d) parent h path env e
       (comb_outputs blackbox) outputs) (dataOutputs d child) =
-    map (externalOutput d parent height path h i (comb_outputs blackbox) outputs)
+    map (maskedExternalOutput d parent h path env e (comb_outputs blackbox) outputs)
       (dataOutputs d child)).
-  { intro outputs. apply map_ext. intro row. apply indexedExternalOutput_eq. }
+  { intro outputs. apply map_ext. intro row. apply indexedMaskedExternalOutput_eq. }
   now rewrite O.
 Qed.
 
-Theorem compileExternalDriver_eq d clocks etrs height parent child path snapshot :
-  compileExternalDriver (indexDesign d) clocks etrs height parent child path snapshot =
-  externalDriver d clocks etrs height parent child path snapshot.
+Definition compileExternalDriver ix clocks etrs height parent child path
+    : PartialHMap -> Result CombEffect :=
+  let call := compileCall ix clocks etrs height parent child path in
+  fun snapshot => take result <- call snapshot; Done (snd result).
+
+Lemma compileExternalDriver_eq d clocks etrs h parent child path snap :
+  compileExternalDriver (indexDesign d) clocks etrs h parent child path snap =
+  (take result <- maskedExternalCall d clocks etrs h parent child path snap; Done (snd result)).
 Proof.
-  unfold compileExternalDriver, externalDriver. now rewrite compileCall_eq.
+  unfold compileExternalDriver. now rewrite compileCall_eq.
 Qed.
 
-(* Specialize each opaque call before the Jacobi loop. A driver closure
-   receives only the current snapshot; no lookup of the cut is repeated. *)
-Definition compileRoundDriver ix clocks etrs height driver : HMap -> Result CombEffect :=
-  match indexed_driver_body driver with
-  | IXExternal parent child =>
-      let call := compileExternalDriver ix clocks etrs height parent child (indexed_driver_path driver) in
-      fun t => take ignored <- require (descend (indexed_driver_path driver) t); call t
-  | _ => indexedRunDriver ix height (externalDriver (idx_source ix) clocks etrs) driver
+Definition compileCallAt ix clocks (etrs : CombExternals) height parent child path
+    (env : PartialEnv) : PartialHMap -> Result (HMap * CombEffect) :=
+  let d := idx_source ix in
+  match etrs child with
+  | None => fun _ => Invalid
+  | Some blackbox =>
+      let inputs := dataInputs d clocks child in
+      let outputs := dataOutputs d child in
+      let interface := externalInterface d clocks child blackbox in
+      let instance := ixInstance ix child in
+      if interface then fun snapshot =>
+        take node <- require (descend path (treeData snapshot));
+        take opaque <- require (HMap.child node child);
+        take e <- require instance;
+        take values <- finishIndependent (map
+          (indexedMaskedExternalInput ix parent child height env e (comb_inputs blackbox))
+          inputs);
+        let result := comb_step blackbox (packInputs values) opaque in
+        take writes <- finishIndependent (map
+          (indexedMaskedExternalOutput ix parent height path env e
+            (comb_outputs blackbox) (snd result)) outputs);
+        Done (fst result, concat writes)
+      else fun _ => Invalid
   end.
 
-Lemma compileRoundDriver_eq d clocks etrs h dr t :
-  compileRoundDriver (indexDesign d) clocks etrs h dr t =
-  indexedRunDriver (indexDesign d) h (externalDriver d clocks etrs) dr t.
+Lemma compileCallAt_eq ix clocks etrs height parent child path env snap :
+  partialNode path snap = Done env ->
+  compileCallAt ix clocks etrs height parent child path env snap =
+  compileCall ix clocks etrs height parent child path snap.
 Proof.
-  destruct dr as [path body]. destruct body; try reflexivity.
-  cbn [compileRoundDriver indexed_driver_body indexed_driver_path].
-  unfold indexedRunDriver. cbn [indexed_driver_body indexed_driver_path].
-  apply indexed_next_ext; [reflexivity|intro]. apply compileExternalDriver_eq.
+  intro H. unfold compileCallAt, compileCall.
+  destruct (etrs child) as [blackbox|]; [|reflexivity].
+  destruct (externalInterface (idx_source ix) clocks child blackbox);
+    [rewrite H; reflexivity | reflexivity].
 Qed.
+
+Definition compileExternalDriverAt ix clocks etrs height parent child path
+    (env : PartialEnv) (snap : PartialHMap) : Result CombEffect :=
+  take result <- compileCallAt ix clocks etrs height parent child path env snap;
+  Done (snd result).
+
+Definition compileRoundDriverAt ix clocks etrs height (driver : IndexedDriver)
+    (cache : EnvCache) (snap : PartialHMap) : Result CombEffect :=
+  let path := indexed_driver_path driver in
+  take env <- envCacheLookup cache snap path;
+  match indexed_driver_body driver with
+  | IXContinuous owner target value =>
+      take a <- indexedResolveTarget ix owner height env target;
+      take v <- indexedRunExpr ix owner height env value;
+      take ignored <- indexedStore ix env a v;
+      Done [scoped path a v]
+  | IXProcess payload =>
+      take ps <- require payload;
+      let '(p, bw, nw, bmap, nmap) := ps in
+      indexedProcessEffect ix path height p bw nw bmap nmap env
+  | IXInput parent child _ binding pin layout =>
+      take p <- require pin;
+      take l <- require layout;
+      take value <- match binding with
+        | InputValue x => indexedRunExpr ix parent height env x
+        | InputDefault x =>
+            take sub <- envCacheLookup cache snap (path ++ [child]);
+            indexedRunExpr ix child height sub x
+        | _ => Invalid
+        end;
+      take v <- checked l value;
+      Done [scoped (path ++ [child]) (RootAt l (InstanceSlot (port_internal p))) v]
+  | IXOutput parent child _ binding pin =>
+      take p <- require pin;
+      take sub <- envCacheLookup cache snap (path ++ [child]);
+      take value <- readPartial sub (InstanceSlot (port_internal p));
+      take w <- indexedCaptureOutput ix parent height env binding value;
+      Done (match w with Some (a, v) => [scoped path a v] | None => [] end)
+  | IXExternal parent child =>
+      compileExternalDriverAt ix clocks etrs height parent child path env snap
+  end.
+
+Lemma compileRoundDriverAt_eq d clocks etrs h driver cache snap :
+  EnvCacheValid snap cache ->
+  compileRoundDriverAt (indexDesign d) clocks etrs h driver cache snap =
+  indexedRunDriver (indexDesign d) clocks etrs h driver snap.
+Proof.
+  intro Hv. unfold compileRoundDriverAt, indexedRunDriver.
+  rewrite (envCacheLookup_eq cache snap (indexed_driver_path driver) Hv).
+  destruct (partialNode (indexed_driver_path driver) snap) as [env| | | |] eqn:Pn;
+    cbn [next]; try reflexivity.
+  destruct (indexed_driver_body driver); try reflexivity.
+  - destruct (require pin); cbn [next]; try reflexivity.
+    destruct (require layout); cbn [next]; try reflexivity.
+    destruct binding; try reflexivity.
+    rewrite (envCacheLookup_eq cache snap (indexed_driver_path driver ++ [child]) Hv).
+    reflexivity.
+  - destruct (require pin); cbn [next]; try reflexivity.
+    rewrite (envCacheLookup_eq cache snap (indexed_driver_path driver ++ [child]) Hv).
+    reflexivity.
+  - unfold compileExternalDriverAt.
+    rewrite (compileCallAt_eq (indexDesign d) clocks etrs h parent child (indexed_driver_path driver) env snap Pn).
+    rewrite compileCall_eq. reflexivity.
+Qed.
+
+Definition driverNeededPaths (dr : IndexedDriver) : list (list InstanceId) :=
+  let p := indexed_driver_path dr in
+  match indexed_driver_body dr with
+  | IXInput _ child _ (InputDefault _) _ _ => [p; p ++ [child]]
+  | IXOutput _ child _ _ _ => [p; p ++ [child]]
+  | _ => [p]
+  end.
+
+Definition compileRoundKnown ix clocks etrs height :=
+  let drivers := compileDrivers ix clocks (selectedExternal etrs) in
+  let paths := [] :: flat_map driverNeededPaths drivers in
+  let steps := map (compileRoundDriverAt ix clocks etrs height) drivers in
+  fun (knownSnap : N) snapshot =>
+    let cache := buildEnvCache snapshot paths in
+    let rs := map (fun step => step cache snapshot) steps in
+    finishEffectsKnown (indexedMergeEffectsWithKnown ix cache knownSnap) snapshot rs.
 
 Definition compileRound ix clocks etrs height :=
   let drivers := compileDrivers ix clocks (selectedExternal etrs) in
-  let steps := map (compileRoundDriver ix clocks etrs height) drivers in
-  fun snapshot => finishConcreteRound snapshot (map (fun step => step snapshot) steps).
+  let paths := [] :: flat_map driverNeededPaths drivers in
+  let steps := map (compileRoundDriverAt ix clocks etrs height) drivers in
+  fun snapshot =>
+    let cache := buildEnvCache snapshot paths in
+    finishRound (indexedMergeEffectsCached ix cache) snapshot
+      (map (fun step => step cache snapshot) steps).
 
-Lemma compileRound_eq d clocks etrs height snapshot :
-  compileRound (indexDesign d) clocks etrs height snapshot =
-  concreteRound d clocks (selectedExternal etrs) (externalDriver d clocks etrs) height snapshot.
+Theorem compileRoundKnown_eq d clocks etrs h knownSnap snap :
+  knownSnap = indexedKnownCountN snap ->
+  compileRoundKnown (indexDesign d) clocks etrs h knownSnap snap =
+  (take r <- round d clocks etrs h snap;
+   Done (fst r, indexedKnownCountN (fst r), snd r)).
 Proof.
-  rewrite <- indexedRound_eq. unfold compileRound, indexedRound. rewrite map_map.
-  f_equal. apply map_ext. intro driver. apply compileRoundDriver_eq.
+  intro Hk. rewrite <- indexedRound_eq.
+  unfold compileRoundKnown, indexedRound, finishEffectsKnown, Settling.finishRound.
+  cbv zeta.
+  set (drivers := compileDrivers (indexDesign d) clocks (selectedExternal etrs)).
+  set (paths := [] :: flat_map driverNeededPaths drivers).
+  set (cache := buildEnvCache snap paths).
+  assert (Hv : EnvCacheValid snap cache) by apply buildEnvCache_valid.
+  rewrite map_map.
+  assert (Hsteps : map (fun dr => compileRoundDriverAt (indexDesign d) clocks etrs h dr cache snap) drivers =
+    map (fun dr => indexedRunDriver (indexDesign d) clocks etrs h dr snap) drivers).
+  { apply map_ext. intro dr. exact (compileRoundDriverAt_eq _ _ _ _ _ _ _ Hv). }
+  rewrite Hsteps.
+  rewrite (indexedMergeEffectsWithKnown_eq d cache knownSnap snap _ Hv Hk).
+  destruct (indexedMergeEffects (indexDesign d) snap _) as [after| | | |];
+    cbn [next CombSettling.hardRank];
+    destruct (Nat.max _ _) as [|[|[|[|]]]]; reflexivity.
+Qed.
+
+Theorem compileRound_eq d clocks etrs h snap :
+  compileRound (indexDesign d) clocks etrs h snap =
+  round d clocks etrs h snap.
+Proof.
+  rewrite <- indexedRound_eq.
+  unfold compileRound, indexedRound. cbv zeta.
+  set (drivers := compileDrivers (indexDesign d) clocks (selectedExternal etrs)).
+  set (paths := [] :: flat_map driverNeededPaths drivers).
+  set (cache := buildEnvCache snap paths).
+  assert (Hv : EnvCacheValid snap cache) by apply buildEnvCache_valid.
+  rewrite map_map.
+  assert (Hsteps : map (fun dr => compileRoundDriverAt (indexDesign d) clocks etrs h dr cache snap) drivers =
+    map (fun dr => indexedRunDriver (indexDesign d) clocks etrs h dr snap) drivers).
+  { apply map_ext. intro dr. exact (compileRoundDriverAt_eq _ _ _ _ _ _ _ Hv). }
+  rewrite Hsteps. unfold Settling.finishRound.
+  rewrite (indexedMergeEffectsCached_eq d cache snap _ Hv). reflexivity.
 Qed.

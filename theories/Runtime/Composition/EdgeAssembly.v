@@ -1,12 +1,18 @@
 From Stdlib Require Import List.
 Require Import Cyclith.IR.IR.
-Require Export Cyclith.Runtime.Edge.EdgePhase.
+Require Export Cyclith.Runtime.Edge.EdgePhaseBase.
 From Cyclith.Activation.Proofs Require Import StorageLaws Operands.
-Require Import Cyclith.Runtime.Edge.ActivationOrder.
 Import ListNotations.
 
-Definition edgeChild d ext fuel h t j :=
-  take x <- fetch (child t j); edgeTree d ext fuel h j x.
+Lemma activation_aggregate_inv {A} (rs : list (Result A)) xs :
+  aggregate rs = Done xs -> rs = map Done xs.
+Proof.
+  revert xs. induction rs as [|r rs IH]; intros xs H; cbn [aggregate] in H.
+  - now injection H as <-.
+  - destruct r; destruct (aggregate rs) eqn:T; cbn in H; try discriminate.
+    injection H as <-. cbn. now rewrite (IH _ eq_refl).
+Qed.
+
 Definition mounted here (xs : list (InstanceId * HMap)) :=
   fold_right (fun kv t => install t (fst kv) (snd kv)) here xs.
 Definition gather (f : InstanceId -> Result HMap) ids :=
@@ -42,22 +48,3 @@ Lemma next_next_pair {A} (x : Result A) (f : A -> Result HMap) (j : InstanceId) 
   (take t <- x; take u <- f t; Done (j,u)) =
   (take u <- (take t <- x; f t); Done (j,u)).
 Proof. destruct x; reflexivity. Qed.
-
-Lemma edge_assembly d ext n h j t e u : ext j = None -> entry d j = Some e ->
-  (edgeTree d ext (S n) h j t = Done u <-> exists here pairs,
-    edgeLocal d j h t = Done here /\
-    gather (edgeChild d ext n h t) (selected_children e) = map Done pairs /\ u = mounted here pairs).
-Proof.
-  intros X E. cbn [edgeTree]. rewrite X,E.
-  assert (M : map (fun k => take snapshot <- fetch (child t k);
-    take update <- edgeTree d ext n h k snapshot; Done (k,update)) (selected_children e) =
-    gather (edgeChild d ext n h t) (selected_children e)).
-  { apply map_ext. intro k. apply next_next_pair. }
-  rewrite M. split.
-  - intro R. apply next_done in R as [xs [A R]]. apply activation_aggregate_inv in A.
-    destruct xs as [|[k v] xs]; [discriminate|]. cbn [map] in A. injection A as H B.
-    apply next_done in H as [w [W H]]. injection H as <- <-. injection R as <-.
-    exists w,xs. auto.
-  - intros [w [xs [W [B ->]]]]. rewrite W,B. cbn [next].
-    cbn [aggregate]. now rewrite aggregate_done.
-Qed.

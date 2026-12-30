@@ -142,9 +142,24 @@ def metadata_term(value, ty):
     return "(CyclithMetadata." + name + " " + " ".join(n + "%N" for n in args) + ")"
 
 
-def design_term(design, sizes=None, *, _compact=False, max_nodes=DEFAULT_MAX_NODES):
+_FILE_ID_RE = re.compile(r"\w+\((\d+)\)")
+_ID_RES = {tag: re.compile(tag + r"\((0|[1-9][0-9]{0,6})\)") for tag in IDS.values()}
+
+
+def _is_pair(value):
+    return type(value) is tuple
+
+
+def design_term(design, sizes=None, *, _compact=False, compact_only=False,
+                max_nodes=DEFAULT_MAX_NODES):
     """Validate shape, resource bounds and byte spans, and emit only fixed syntax."""
+    only_compact = _compact or compact_only
     count = 0
+
+    def wrap(standalone, compact):
+        if standalone == compact:
+            return compact
+        return (standalone, compact)
 
     def go(value, ty, depth=0):
         nonlocal count
@@ -167,25 +182,47 @@ def design_term(design, sizes=None, *, _compact=False, max_nodes=DEFAULT_MAX_NOD
             return "true" if value else "false"
         if ty in IDS:
             tag = IDS[ty]
-            match = isinstance(value, str) and re.fullmatch(tag + r"\((0|[1-9][0-9]{0,6})\)", value)
+            match = isinstance(value, str) and _ID_RES[tag].fullmatch(value)
             require(match, "expected " + tag)
             return "(" + tag + " " + match[1] + "%N)"
         head, _, sub = ty.partition(" ")
         if head == "option":
-            return "None" if value is None else "(Some " + go(value, sub, depth + 1) + ")"
+            if value is None:
+                return "None"
+            inner = go(value, sub, depth + 1)
+            if _is_pair(inner):
+                return ("(Some " + inner[0] + ")", "(Some " + inner[1] + ")")
+            return "(Some " + inner + ")"
         if head in {"list", "NonEmpty"}:
             require(isinstance(value, list), "array required")
             items = [go(item, sub, depth + 1) for item in value]
+            has_pair = False if only_compact else any(_is_pair(item) for item in items)
             if head == "list":
-                return "[" + ";".join(items) + "]"
+                if not has_pair:
+                    return "[" + ";".join(items) + "]"
+                s_items = [x[0] if _is_pair(x) else x for x in items]
+                c_items = [x[1] if _is_pair(x) else x for x in items]
+                return ("[" + ";".join(s_items) + "]", "[" + ";".join(c_items) + "]")
             require(items, "empty NonEmpty")
-            return "(Build_NonEmpty _ " + items[0] + " [" + ";".join(items[1:]) + "])"
+            if not has_pair:
+                return "(Build_NonEmpty _ " + items[0] + " [" + ";".join(items[1:]) + "])"
+            s_items = [x[0] if _is_pair(x) else x for x in items]
+            c_items = [x[1] if _is_pair(x) else x for x in items]
+            return ("(Build_NonEmpty _ " + s_items[0] + " [" + ";".join(s_items[1:]) + "])",
+                    "(Build_NonEmpty _ " + c_items[0] + " [" + ";".join(c_items[1:]) + "])")
         if head == "FiniteTable":
             require(isinstance(value, dict), "ordered table required")
             key_type, value_type = sub.split()
-            rows = ["(" + go(key, key_type, depth + 1) + "," +
-                    go(row, value_type, depth + 1) + ")" for key, row in value.items()]
-            return "[" + ";".join(rows) + "]"
+            pairs_out = [(go(key, key_type, depth + 1), go(row, value_type, depth + 1))
+                         for key, row in value.items()]
+            has_pair = False if only_compact else any(_is_pair(k) or _is_pair(r) for k, r in pairs_out)
+            if not has_pair:
+                return "[" + ";".join("(" + k + "," + r + ")" for k, r in pairs_out) + "]"
+            s_rows = ["(" + (k[0] if _is_pair(k) else k) + "," +
+                      (r[0] if _is_pair(r) else r) + ")" for k, r in pairs_out]
+            c_rows = ["(" + (k[1] if _is_pair(k) else k) + "," +
+                      (r[1] if _is_pair(r) else r) + ")" for k, r in pairs_out]
+            return ("[" + ";".join(s_rows) + "]", "[" + ";".join(c_rows) + "]")
         if isinstance(value, str):
             require(value in SIG and SIG[value]["result"] == ty and not SIG[value]["args"],
                     "invalid enum " + ty)
@@ -204,18 +241,35 @@ def design_term(design, sizes=None, *, _compact=False, max_nodes=DEFAULT_MAX_NOD
             begin, end = value["begin_byte"], value["end_byte"]
             require(begin <= end, "reversed span")
             if sizes is not None:
-                file_id = int(re.fullmatch(r"\w+\((\d+)\)", value["source_file"])[1])
+                file_id = int(_FILE_ID_RE.fullmatch(value["source_file"])[1])
                 require(file_id < len(sizes) and end <= sizes[file_id], "span bounds")
-        if _compact and ty in {"ExprAnn", "NodeAnn", "Origin", "SourceAnchor"}:
+        compact = None
+        if ty in {"ExprAnn", "NodeAnn", "Origin", "SourceAnchor"}:
             compact = metadata_term(value, ty)
-            if compact is not None:
+            if only_compact and compact is not None:
                 return compact
-        return "(" + tag + (" " + " ".join(args) if args else "") + ")"
+        has_pair = any(_is_pair(a) for a in args)
+        if not has_pair:
+            standalone = "(" + tag + (" " + " ".join(args) if args else "") + ")"
+            if only_compact or compact is None:
+                return standalone
+            return wrap(standalone, compact)
+        s_args = [x[0] if _is_pair(x) else x for x in args]
+        standalone = "(" + tag + (" " + " ".join(s_args) if s_args else "") + ")"
+        if compact is not None:
+            return wrap(standalone, compact)
+        c_args = [x[1] if _is_pair(x) else x for x in args]
+        compact = "(" + tag + (" " + " ".join(c_args) if c_args else "") + ")"
+        return wrap(standalone, compact)
 
     term = go(design, "TypedDesign")
     if _compact:
         return term
-    return RenderedTerm(term, design_term(design, sizes, _compact=True, max_nodes=max_nodes))
+    if compact_only:
+        return RenderedTerm(term, term)
+    if _is_pair(term):
+        return RenderedTerm(term[0], term[1])
+    return RenderedTerm(term, term)
 
 
 def diagnostic_shape(diagnostics):
@@ -230,10 +284,10 @@ def diagnostic_shape(diagnostics):
                 "diagnostic code/severity")
 
 
-def read_envelope(value, sizes=None, *, max_nodes=DEFAULT_MAX_NODES):
+def read_envelope(value, sizes=None, *, compact_only=False, max_nodes=DEFAULT_MAX_NODES):
     require(isinstance(value, dict) and set(value) ==
             {"format", "syntax_sha256", "design", "diagnostics"}, "envelope keys")
     require(value["format"] == FORMAT and value["syntax_sha256"] == SCHEMA["syntax_sha256"],
             "schema version")
     diagnostic_shape(value["diagnostics"])
-    return design_term(value["design"], sizes, max_nodes=max_nodes)
+    return design_term(value["design"], sizes, compact_only=compact_only, max_nodes=max_nodes)

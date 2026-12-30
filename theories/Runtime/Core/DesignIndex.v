@@ -5,7 +5,7 @@ Require Import Cyclith.Activation.Proofs.StorageLaws.
 Require Import Cyclith.Check.Clock.
 Require Import Cyclith.Check.Core.Layout.
 Require Import Cyclith.Check.Core.Packed.
-Require Export Cyclith.Runtime.Core.Initial.
+Require Export Cyclith.Runtime.Core.InitialBase.
 Require Import Cyclith.Runtime.Core.StripOrigin.
 Require Import Cyclith.Check.Core.Aggregate.
 Require Import Cyclith.Activation.Spec.Operators.

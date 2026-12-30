@@ -1,6 +1,6 @@
 Require Import Cyclith.Check.Core.CoreWF.
 Require Import Cyclith.Activation.Exec.SzBits Cyclith.Activation.Exec.Value Cyclith.Activation.Exec.HMap.
-Require Import Cyclith.Activation.Spec.Storage Cyclith.Activation.Spec.Operators Cyclith.Activation.Spec.Eval.
+Require Import Cyclith.Activation.Spec.Storage Cyclith.Activation.Spec.Operators.
 Import ListNotations.
 
 (* IEEE §§4.9.4, 7.4, 11.5. Only coordinates survive capture. Packed
@@ -31,24 +31,6 @@ Definition FieldRegion d fi u := exists f p,
 Definition Destination d owner i k := exists s,
   table_lookup symbol_id_eq_dec i (symbol_table d) = Some s /\
   static_value s = None /\ Writable (value_role s) /\ slotOf owner i s = Some k.
-
-(* Resolution does not require a previous binding. Permissions and typing
-   come from WFTarget, UsesOK and the enclosing driver. Disjointness is
-   a separate condition on physical destinations. *)
-Section Capture.
-Context (d : TypedDesign) (owner : InstanceId) (body : Body) (env : Env).
-Fixpoint Resolves (x : LValue) (a : Address) : Prop :=
-  exists l, shapeOf d (targetType x) = Some l /\
-  match x with
-  | LSymbol _ i => exists k, Destination d owner i k /\ a = RootAt l k
-  | LSelect _ y s => exists b, Resolves y b /\ exists w, WindowEval d owner body env s w /\
-      exists u, Located d (targetType y) (addressLayout b) w u /\ a = Within l b u
-  | LMember _ y fi => exists b, Resolves y b /\ exists u, FieldRegion d fi u /\ a = Within l b u
-  | LConcat _ ys => exists bs, ResolveAll ys bs /\ a = Joined l bs end
-with ResolveAll (xs : LValueSeq) (aa : Addresses) : Prop := match xs with
-  | LNil => aa = NoMore
-  | LCons x rest => exists a, Resolves x a /\ exists tail, ResolveAll rest tail /\ aa = More a tail end.
-End Capture.
 
 (* A packed destination decomposes into high-to-low segments. For a
    selected array element, rebase through any enclosing unpacked slice.

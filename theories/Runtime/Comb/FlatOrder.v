@@ -1,5 +1,5 @@
 From Stdlib Require Import List FMapPositive.
-From Cyclith.Runtime Require Import Core.Initial Comb.CombSettling Comb.ConcreteComb
+From Cyclith.Runtime Require Import Core.InitialBase Comb.CombSettling Comb.ConcreteCombBase
   Comb.ExternalComb.
 Require Import Cyclith.IR.IR.
 From Cyclith.Activation.Proofs Require Import StorageLaws.
@@ -125,3 +125,19 @@ Proof.
     + apply (proj1 (S p)) in Z. congruence.
 Qed.
 End Iteration.
+
+Lemma descend_child p a j : descend (p ++ [j]) a =
+  match descend p a with Some x => child x j | None => None end.
+Proof.
+  revert a. induction p as [|i p IH]; intros a; cbn [descend app].
+  - destruct (child a j); reflexivity.
+  - destruct (child a i); [apply IH|reflexivity].
+Qed.
+
+Lemma publication_descend_app p q a :
+  descend (p ++ q) a =
+    match descend p a with Some x => descend q x | None => None end.
+Proof.
+  revert a. induction p as [|i p IH]; intro a; cbn; auto.
+  destruct (child a i); cbn; auto.
+Qed.

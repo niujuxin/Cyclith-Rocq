@@ -3,8 +3,6 @@ Require Import Cyclith.IR.IR.
 Require Import Cyclith.Activation.Exec.HMap.
 Require Import Cyclith.Activation.Exec.Operands.
 Require Import Cyclith.Activation.Spec.Operands.
-Require Import Cyclith.Activation.Spec.Statement.
-Require Import Cyclith.Activation.Spec.Eval.
 Import ListNotations.
 
 (* The framework has no second expression/statement language. These are
@@ -338,12 +336,3 @@ Proof.
   rewrite <- (pending_permutation _ _ P).
   rewrite (M _ _ (effects_permutation _ _ P)). reflexivity.
 Qed.
-
-(* Named adapter predicates keep concrete integration tied to Cyclith's native
-   unbounded relations. No executable height is baked into either one. *)
-Definition ProcessCompletes d (p : Process) snapshot after :=
-  exists env, FiniteExecution d (process_owner p) (process_body p)
-    (freshFrame (enter snapshot)) (FellThrough env) [] /\
-    save snapshot env = after.
-Definition ExpressionCompletes d owner snapshot expression value :=
-  FiniteEval d owner (enter snapshot) expression value.

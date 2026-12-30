@@ -1,6 +1,6 @@
 From Stdlib Require Import Lia.
 Require Import Cyclith.Check.Core.CoreWF.
-Require Import Cyclith.Activation.Exec.Address.
+Require Import Cyclith.Activation.Exec.Region.
 Require Import Cyclith.Activation.Spec.Operators.
 Require Import Cyclith.Activation.Spec.Address.
 Require Import Cyclith.Activation.Exec.Operands.

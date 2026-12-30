@@ -1,5 +1,6 @@
 Require Import Cyclith.Check.Core.CoreWF.
-Require Import Cyclith.Activation.Exec.Value Cyclith.Activation.Exec.HMap Cyclith.Activation.Exec.Operands Cyclith.Activation.Exec.Eval Cyclith.Activation.Exec.Output.
+Require Import Cyclith.Activation.Masked.Statement.
+Require Import Cyclith.Activation.Masked.Output.
 Require Import CyclithTests.IR.Structure.
 Require Import CyclithTests.Check.Layout CyclithTests.Check.Expr CyclithTests.Check.Target CyclithTests.Check.Assignment.
 Require Import CyclithTests.Activation.Address.
@@ -21,11 +22,14 @@ Example array_hole : runOutput arrays data (ChildResult (TyId 2)) = Done data /\
   runOutput arrays data (OutputConvert (castStep 2 1) (ChildResult (TyId 2))) = Invalid.
 Proof. vm_compute. repeat split. Qed.
 
-Definition route := captureOutput targets pass_owner (returnBody targets pass_owner 0).
+Definition route e b v := capturePartialOutput targets pass_owner
+  (statementBody (runStmtPartial targets pass_owner 0)) (fullEnv e) b v.
 Definition indexed := OutputValue (atIndex inputBit) (ChildResult (TyId 0)).
 Example parent_index : route (indexEnv 0) indexed (val 1 1) = Done (Some (bitAddress,val 1 1)) /\
   route emptyEnv indexed (val 1 1) = Missing /\
   route later (InputValue inputBit) (val 1 1) = Invalid /\
   route later (OpenOutput ExplicitOpen) (val 1 1) = Done None /\
-  (take w <- route later (OpenOutput OmittedAssociation) (val 1 0); storeOutput later w) = Done later.
+  (take w <- route later (OpenOutput OmittedAssociation) (val 1 0);
+   take e <- storePartialOutput targets (fullEnv later) w;
+   Done (partialData e)) = Done later.
 Proof. vm_compute. repeat split. Qed.

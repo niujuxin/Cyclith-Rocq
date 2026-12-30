@@ -86,7 +86,7 @@ Lemma ownerExistsb_sound o : ownerExistsb o = true -> OwnerExists o.
 Proof. destruct o; simpl; try apply resolvesb_sound; auto. Qed.
 
 (* Cyclith stores lexical parents within one owner. A function's environment
-   and package imports are separate from these links. *)
+   and package imports are separate from these links (ownership.py). *)
 Definition ScopeOK (k : ScopeId) (sc : Scope) :=
   OwnerExists (scope_owner sc) /\
   ReachesRoot (scope_table d) scope_parent k /\

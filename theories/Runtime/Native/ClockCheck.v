@@ -1,9 +1,9 @@
 From Stdlib Require Import List.
-Require Import Cyclith.Runtime.Cycle.MTrs.
+Require Import Cyclith.Runtime.Cycle.MTrsBase.
 Require Import Cyclith.Check.Clock.
 Import ListNotations.
 
-(* Reuse the static checker's clock diagnostics, but also check the actual domain
+(* Reuse the frontend's clock diagnostics, but also check the actual domain
    consumed by the runtime. StaticValid alone does not fix unused clocks. *)
 Definition clockOK v := match v with Ok => true | Err _ => false end.
 

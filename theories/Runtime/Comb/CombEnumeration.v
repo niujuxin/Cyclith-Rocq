@@ -1,5 +1,5 @@
 From Stdlib Require Import List Bool.
-Require Export Cyclith.Runtime.Comb.ConcreteComb.
+Require Export Cyclith.Runtime.Comb.ConcreteCombBase.
 Require Export Cyclith.Runtime.Comb.CombSettling.
 Require Export Cyclith.Activation.Exec.HMap.
 Require Export Cyclith.Runtime.Core.State.

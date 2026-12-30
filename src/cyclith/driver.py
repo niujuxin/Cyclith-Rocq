@@ -132,8 +132,8 @@ def manifest_defines(manifest):
     return defines
 
 
-def elaborate(top, sources, units, parameters, defines=(), includes=(), *, cpu_seconds=120,
-              timeout=180, memory_mb=4096):
+def elaborate(top, sources, units, parameters, defines=(), includes=(), *, cpu_seconds=300,
+              timeout=360, memory_mb=4096):
     executable = BUILD_DIR / "slang-elaborator"
     require(executable.is_file(), "build native worker first")
     build = load(BUILD_DIR / "identity.json")
@@ -207,8 +207,8 @@ def main():
                         help="include search directory (repeatable)")
     parser.add_argument("--max-nodes", type=positive_integer, default=DEFAULT_MAX_NODES,
                         help=f"maximum IR constructor nodes (default {DEFAULT_MAX_NODES})")
-    parser.add_argument("--cpu-seconds", type=positive_integer, default=120)
-    parser.add_argument("--timeout", type=positive_integer, default=180)
+    parser.add_argument("--cpu-seconds", type=positive_integer, default=300)
+    parser.add_argument("--timeout", type=positive_integer, default=360)
     parser.add_argument("--memory-mb", type=positive_integer, default=4096)
     parser.add_argument("-o", default="Imported.v")
     parser.add_argument("--emit-json")
@@ -264,7 +264,7 @@ def main():
         require(isinstance(envelope, dict) and isinstance(envelope.get("design"), dict) and
                 isinstance(envelope.get("diagnostics"), list), "invalid native envelope")
         check_diagnostics(envelope["diagnostics"])
-        term = read_envelope(envelope, [len(data) for _, data in sources], max_nodes=args.max_nodes)
+        term = read_envelope(envelope, [len(data) for _, data in sources], compact_only=True, max_nodes=args.max_nodes)
         text = render(term, certified)
         if args.emit_mtrs:
             from .mtrs_emit import emit_mtrs

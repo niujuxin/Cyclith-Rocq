@@ -1,18 +1,16 @@
 From Stdlib Require Import List Lia.
 Require Import Cyclith.Check.Drivers.
 Require Import Cyclith.Activation.Proofs.StorageLaws.
-Require Import Cyclith.Activation.Exec.Statement.
 Require Import Cyclith.Activation.Exec.HMap.
 Require Import Cyclith.Activation.Exec.Value.
 Require Import Cyclith.Activation.Exec.SzBits.
-Require Import Cyclith.Activation.Exec.Deposit.
+Require Import Cyclith.Activation.Exec.Prepare.
 Require Import Cyclith.Activation.Spec.Address.
 Require Import Cyclith.Activation.Spec.Deposit.
 Require Import Cyclith.Activation.Spec.Storage.
-Require Import Cyclith.Activation.Spec.Statement.
-Require Import Cyclith.Activation.Spec.Rules.
+Require Import Cyclith.Activation.Exec.Invoke.
 Require Import Cyclith.Activation.Exec.Operands.
-Require Import Cyclith.Activation.Proofs.Eval.
+Require Import Cyclith.Activation.Proofs.RegionLaws.
 Import ListNotations.
 
 (* Declaration-order array offsets, followed by LSB-relative packed lanes.

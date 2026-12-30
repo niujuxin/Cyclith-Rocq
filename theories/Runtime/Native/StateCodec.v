@@ -1,7 +1,7 @@
 From Stdlib Require Import FMapPositive List.
 From Cyclith.IR Require Export IR.
 From Cyclith.Activation.Exec Require Export SzBits Value HMap.
-From Cyclith.Runtime Require Export Native.ValueCodec Cycle.MTrs.
+From Cyclith.Runtime Require Export Native.ValueCodec Cycle.MTrsBase.
 Import ListNotations.
 
 (* The generator supplies concrete keys. Only trie lookup has to reduce;

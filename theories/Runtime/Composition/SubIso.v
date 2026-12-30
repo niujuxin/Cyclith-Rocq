@@ -2,10 +2,6 @@ From Stdlib Require Import List.
 From Cyclith Require Import IR.IR.
 From Cyclith.Runtime Require Export Composition.StateProjection Composition.SubTables.
 
-(* The structural evidence is independent of the current values.  In
-   particular a schema cannot establish a correspondence by rejecting all
-   states.  A callee may itself contain opaque slots: the map descends into
-   those slots, rather than interpreting them as parent-side storage. *)
 Definition StateSchema ds dp i j r := rename_instance r i = j /\ TableIso ds dp r i.
 Definition SubIsoAt ds dp i j r s t := StateSchema ds dp i j r /\ projectState r s = t.
 Definition SubIso ds dp j r := SubIsoAt ds dp (rootInstance ds) j r.
@@ -30,7 +26,7 @@ Theorem SubIso_child ds dp i j r s t e k x :
   child s k = Some x -> exists y, child t (rename_instance r k) = Some y /\
     SubIsoAt ds dp k (rename_instance r k) r x y.
 Proof.
-  intros [[_ T] <-] E K X. destruct T as [i a b A B Names Rec Keys Layouts].
+  intros [[_ T] <-] E K X. destruct T as [i a b A B Names Rec Keys Back].
   assert (a=e) by congruence. subst a. rewrite projectState_child,X.
   exists (projectState r x). split; [reflexivity|]. split; [split|]; auto.
 Qed.

@@ -1,6 +1,6 @@
 From Stdlib Require Import List Bool FMapPositive.
 From Cyclith Require Import IR.IR.
-Require Export Cyclith.Runtime.Cycle.MTrs.
+Require Export Cyclith.Runtime.Cycle.MTrsBase.
 Import ListNotations.
 
 (* An unchanged key space must preserve even the shape of a noncanonical

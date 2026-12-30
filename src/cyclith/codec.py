@@ -12,7 +12,7 @@ def decode(source, output, certify=False, rocq="rocq", *, max_nodes=DEFAULT_MAX_
     reject_aliases([output], [source])
     check_schema()
     envelope = load(source)
-    text = render(read_envelope(envelope, max_nodes=max_nodes), certify)
+    text = render(read_envelope(envelope, compact_only=True, max_nodes=max_nodes), certify)
     if certify:
         check(envelope["design"], text, rocq, **budgets)
     publish({output: text}, [source])
@@ -25,8 +25,8 @@ def main():
     parser.add_argument("--certify", action="store_true")
     parser.add_argument("--rocq", default=os.environ.get("ROCQ", "rocq"))
     parser.add_argument("--max-nodes", type=positive_integer, default=DEFAULT_MAX_NODES)
-    parser.add_argument("--cpu-seconds", type=positive_integer, default=120)
-    parser.add_argument("--timeout", type=positive_integer, default=180)
+    parser.add_argument("--cpu-seconds", type=positive_integer, default=300)
+    parser.add_argument("--timeout", type=positive_integer, default=360)
     parser.add_argument("--memory-mb", type=positive_integer, default=4096)
     args = parser.parse_args()
     try:

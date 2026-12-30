@@ -1,12 +1,10 @@
 From Stdlib Require Import Lia.
-Require Import Cyclith.Activation.Proofs.Address.
 Require Import Cyclith.Check.Core.CoreWF.
 From Cyclith.Check.Core Require Import Packed Aggregate.
-From Cyclith.Activation.Exec Require Import Address Eval.
+From Cyclith.Activation.Exec Require Import Operands Region Invoke.
 From Cyclith.Activation.Spec Require Import Address Operators.
-Require Import Cyclith.Activation.Proofs.Eval.
-Require Import Cyclith.Activation.Spec.Rules.
-Require Import Cyclith.Activation.Exec.Operands.
+From Cyclith.Activation.Masked Require Import Storage Eval.
+Require Import Cyclith.Activation.Proofs.RegionLaws.
 Require Import Cyclith.Activation.Proofs.Operands.
 
 (* The static indexed element can be narrower than the runtime stride:
@@ -38,13 +36,16 @@ Lemma select_window_shape d owner run env s w :
   | _,_ => False end.
 Proof.
   destruct s; cbn [runWindow]; intro H.
-  - apply next_done in H. destruct H as [v [_ H]].
+  - apply next_done in H. destruct H as [pa [_ H]].
+    apply next_done in H. destruct H as [v [_ H]].
     apply next_done in H. destruct H as [z [_ H]]. inversion H; auto.
   - inversion H; reflexivity.
-  - apply next_done in H. destruct H as [v [_ H]].
+  - apply next_done in H. destruct H as [pa [_ H]].
+    apply next_done in H. destruct H as [v [_ H]].
     apply next_done in H. destruct H as [z [_ H]]. unfold upward in H. inversion H; subst.
     change (z + Z.pos width - 1 - z = Z.pos width - 1)%Z. lia.
-  - apply next_done in H. destruct H as [v [_ H]].
+  - apply next_done in H. destruct H as [pa [_ H]].
+    apply next_done in H. destruct H as [v [_ H]].
     apply next_done in H. destruct H as [z [_ H]]. unfold downward in H. inversion H; subst.
     change (z - (z - Z.pos width + 1) = Z.pos width - 1)%Z. lia.
 Qed.
@@ -101,7 +102,7 @@ Context (dimension_width : forall d t p r stride,
   dimension d (List.length (type_table d)) t = Some (r,stride) ->
   (extent r * N.pos stride = width p)%N).
 
-Theorem select_bounds d t base s out owner run env w u :
+Theorem select_bounds d t base s out owner run (env : PartialEnv) w u :
   WF d -> AtLayout d t base ->
   (match base,out with
    | Unpacked _ el,_ => ArrayResult el s out

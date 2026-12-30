@@ -39,7 +39,7 @@ def record(name, pins, children, ids):
         ty, c = codec(pin)
         key = ids[pin.symbol]
         declarations.append(f'{label} : {ty}')
-        zeros.append(f'(zeroValue {c})')
+        zeros.append(f'(ValueCodec.zeroValue {c})')
         fields.append(f'({key}, packValue {c} ({label} r))')
         reads.append(f'readField {c} m {key}')
         proofs.append(f'readField_pack {c} (encode{name} r) {key} ({label} r) eq_refl')
@@ -54,10 +54,9 @@ def record(name, pins, children, ids):
     decode = 'Some ' + constructor
     if reads:
         variables = [f'x{k}' for k in range(len(reads))]
-        decode = ('match ' + ',\n        '.join(reads) + ' with\n  | ' +
-                  ', '.join('Some ' + x for x in variables) + ' => Some (' + constructor +
-                  ' ' + ' '.join(variables) + ')\n  | ' + ', '.join('_' for _ in reads) +
-                  ' => None\n  end')
+        decode = 'Some (' + constructor + ' ' + ' '.join(variables) + ')'
+        for read_expr, var in reversed(list(zip(reads, variables))):
+            decode = f'match {read_expr} with\n  | None => None\n  | Some {var} => {decode}\n  end'
     rewrites = ''.join(f'  rewrite ({p}).\n' for p in proofs)
     return f'''
 Record {name} := {{{body}}}.
@@ -77,7 +76,7 @@ Qed.
 
 
 def emit_interface(design, *, clock, polarity, reset):
-    """Emit nominal state/port records, clock checks, runtime, and zero-state fit proof."""
+    """Emit nominal state/port records, clock checks, and runtime."""
     root, inputs, outputs, inferred = state_schema(design)
 
     def control(pins, name, flag):
@@ -162,10 +161,6 @@ Lemma codec_ports :
   portsConform inputPorts (encodeState zeroInputs) = true /\\
   portsConform outputPorts (encodeState zeroOutputs) = true.
 Proof. vm_compute. repeat split. Qed.
-Lemma zeroFlops_fit : FlopsFit imported_design emptyEtrs (rootInstance imported_design)
-    (encodeState zeroFlops).
-Proof. apply (indexedCheckNativeState_sound imported_design design_index eq_refl).
-  vm_compute. reflexivity. Qed.
 '''
     return text, instances, ids[rst.symbol] if rst else None
 
@@ -174,14 +169,24 @@ def emit_mtrs(design, *, clock, polarity, rounds, height, reset, reset_neg):
     text, instances, reset_id = emit_interface(
         design, clock=clock, polarity=polarity, reset=reset)
     text += f'''
+Lemma zeroFlops_fit : PatchFits.FlopsFit imported_design emptyEtrs (rootInstance imported_design)
+    (encodeState zeroFlops).
+Proof. apply (indexedCheckMaskedNativeState_sound imported_design design_index eq_refl).
+  vm_cast_no_check (eq_refl true). Qed.
+
+Definition compiled_cycle : CompiledCycle :=
+  compileCycleChecked design_index runtime {rounds}%nat {height}%nat inputPorts outputPorts.
+
 (* An opaque slot stores the callee's keys. Its CheckedBoundary, rather
    than the inline Flops decoder, checks that subtree during initialCycle. *)
 Definition mtrs_with (imports : CycleImports) (n height : nat) : MTrs :=
+  let c := compileCycleChecked design_index (runtime_with imports) n height inputPorts outputPorts in
   if existsb (fun j => match imports j with Some _ => true | None => false end)
              {sequence(instances)}
-  then checkedIndexedMTrs Inputs HMap design_index (runtime_with imports) n height inputs_ok outputs_ok
-  else checkedIndexedMTrs Inputs Flops design_index (runtime_with imports) n height inputs_ok outputs_ok.
-Definition mtrs : MTrs := mtrs_with (fun _ => None) {rounds}%nat {height}%nat.
+  then checkedCompiledMTrs (I:=Inputs) (F:=HMap) c inputPorts outputPorts
+  else checkedCompiledMTrs (I:=Inputs) (F:=Flops) c inputPorts outputPorts.
+Definition mtrs : MTrs :=
+  checkedCompiledMTrs (I:=Inputs) (F:=Flops) compiled_cycle inputPorts outputPorts.
 Definition asChild : CycleImport := Build_CycleImport mtrs
   (indexedNativeBoundary imported_design design_index eq_refl).
 '''
