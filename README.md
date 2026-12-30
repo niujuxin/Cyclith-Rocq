@@ -208,6 +208,10 @@ python3 -B tests/corpus/check.py
 | [`tests/unit/`](tests/unit/) | Rocq unit proof suites (32 `.v`) |
 | [`tests/integration/`](tests/integration/) | End-to-end import, certification, `MTrs` verification, and corpus tests |
 | [`tests/corpus/`](tests/corpus/) | 48 positive/negative SystemVerilog subset files + Icarus smoke checker |
+| [`benchmarks/`](benchmarks/) | 40-module real-world SystemVerilog benchmark suite, certification runner, and multi-cycle differential simulation against Verilator |
+
+See [`benchmarks/README.md`](benchmarks/README.md) for benchmark provenance,
+certification results, and differential simulation reproduction instructions.
 
 Selected entry-point theorems:
 

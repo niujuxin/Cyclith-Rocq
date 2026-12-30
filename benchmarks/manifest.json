@@ -1,0 +1,1867 @@
+{
+  "version": "cyclith-benchmarks-1",
+  "engine": "cyclith",
+  "description": "40-module SystemVerilog evaluation benchmark suite for Cyclith (--emit-mtrs --kernel-check) across 10 open-source hardware repositories.",
+  "sanitization_policy": "Standard upstream RTL strips only non-functional boilerplate via sanitize.py (`timescale, `resetall, lint/pragma comment directives, vendor attributes, assertions, sim-only checks). Three repo-maintained adapted entries explicitly document semantic adaptations in `sanitizations` and `notes`: p32_core and p32_pcpi_div (PicoRV32/v4: 'bx -> 'b0, sync regfile init), and h3_frontend (hazard3_frontend_sync.sv: async -> sync reset sensitivity lists only).",
+  "benchmarks": [
+    {
+      "id": "tg_alu",
+      "repo": "adam-maj/tiny-gpu",
+      "repo_slug": "tiny_gpu",
+      "stars": 14022,
+      "commit": "02b6c2ce223f606051a6d3a35ca942fbb1dffde2",
+      "license": "MIT (unspecified in repo metadata)",
+      "category": "GPU Arithmetic",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "alu",
+      "files": [
+        "tiny_gpu/src/alu.sv"
+      ],
+      "file_sha256s": {
+        "tiny_gpu/src/alu.sv": "682062562111830fd29c02dbe3b16a1a34136ffdd57ec71ed4230ceae28f1996"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "reset",
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_timescale"
+      ],
+      "sv_features": [
+        "always_posedge",
+        "case",
+        "sync_reset",
+        "concat"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "tg_decoder",
+      "repo": "adam-maj/tiny-gpu",
+      "repo_slug": "tiny_gpu",
+      "stars": 14022,
+      "commit": "02b6c2ce223f606051a6d3a35ca942fbb1dffde2",
+      "license": "MIT (unspecified in repo metadata)",
+      "category": "GPU Control",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "decoder",
+      "files": [
+        "tiny_gpu/src/decoder.sv"
+      ],
+      "file_sha256s": {
+        "tiny_gpu/src/decoder.sv": "69ee440023900cec3064bc3a76675dacf00294c26052c4bb616161c3a425492d"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "reset",
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_timescale"
+      ],
+      "sv_features": [
+        "always_posedge",
+        "case",
+        "sync_reset",
+        "bit_slicing"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "tg_lsu",
+      "repo": "adam-maj/tiny-gpu",
+      "repo_slug": "tiny_gpu",
+      "stars": 14022,
+      "commit": "02b6c2ce223f606051a6d3a35ca942fbb1dffde2",
+      "license": "MIT (unspecified in repo metadata)",
+      "category": "GPU Memory/FSM",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "lsu",
+      "files": [
+        "tiny_gpu/src/lsu.sv"
+      ],
+      "file_sha256s": {
+        "tiny_gpu/src/lsu.sv": "15e3cc5247ce9baa93fe8aa9bd118fd4f4da6add065e9e9f0f9697ca2db94b35"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "reset",
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_timescale"
+      ],
+      "sv_features": [
+        "always_posedge",
+        "case",
+        "fsm",
+        "sync_reset"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "tg_registers",
+      "repo": "adam-maj/tiny-gpu",
+      "repo_slug": "tiny_gpu",
+      "stars": 14022,
+      "commit": "02b6c2ce223f606051a6d3a35ca942fbb1dffde2",
+      "license": "MIT (unspecified in repo metadata)",
+      "category": "GPU Register File",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "registers",
+      "files": [
+        "tiny_gpu/src/registers.sv"
+      ],
+      "file_sha256s": {
+        "tiny_gpu/src/registers.sv": "8231213651ac042f3000855734925c143c877ae3956475291877ec9428134474"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "reset",
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_timescale"
+      ],
+      "sv_features": [
+        "always_posedge",
+        "unpacked_array",
+        "parameterized",
+        "sync_reset"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "p32_core",
+      "repo": "YosysHQ/picorv32",
+      "repo_slug": "picorv32",
+      "stars": 4396,
+      "commit": "ef203c2b0a3fb793280f5114941416c425c5b461",
+      "license": "ISC",
+      "category": "Full RV32IM CPU",
+      "language": "Verilog",
+      "sequential": true,
+      "top": "picorv32",
+      "files": [
+        "picorv32/v4/picorv32.sv",
+        "picorv32/v4/picorv32_pcpi_div.sv",
+        "picorv32/v4/picorv32_pcpi_fast_mul.sv"
+      ],
+      "file_sha256s": {
+        "picorv32/v4/picorv32.sv": "5005f44c223c1beb9f9a80abfc5255efad9e79e4b7016beb37c0b31a5d339922",
+        "picorv32/v4/picorv32_pcpi_div.sv": "e3912ff393672f1eb73ba3153b6d2bd82289320d211056a5d1bcae4b6a61e4e2",
+        "picorv32/v4/picorv32_pcpi_fast_mul.sv": "70c18dc7db7bca49776c8c3e6f5a50626b1c50e70efffc3693eb9f5f3d2f4285"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "resetn",
+      "reset_neg": true,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "adapt_sync_regfile_init",
+        "adapt_x_to_zero",
+        "strip_assertions",
+        "strip_sim_only_checks",
+        "strip_timescale"
+      ],
+      "sv_features": [
+        "hierarchy",
+        "always_posedge",
+        "always_comb",
+        "fsm",
+        "unpacked_array",
+        "signed",
+        "sync_reset_neg",
+        "irq"
+      ],
+      "notes": "Adapted from upstream YosysHQ/picorv32: ENABLE_FAST_MUL=ENABLE_DIV=ENABLE_IRQ=1, 22 'bx literals replaced with 'b0 for two-state semantics, REGS_INIT_ZERO moved to synchronous !resetn, and unused ENABLE_MUL generate branch removed.",
+      "timeout": 600,
+      "cpu_seconds": 540,
+      "memory_mb": 6144
+    },
+    {
+      "id": "p32_pcpi_div",
+      "repo": "YosysHQ/picorv32",
+      "repo_slug": "picorv32",
+      "stars": 4396,
+      "commit": "ef203c2b0a3fb793280f5114941416c425c5b461",
+      "license": "ISC",
+      "category": "CPU Divider",
+      "language": "Verilog",
+      "sequential": true,
+      "top": "picorv32_pcpi_div",
+      "files": [
+        "picorv32/v4/picorv32_pcpi_div.sv"
+      ],
+      "file_sha256s": {
+        "picorv32/v4/picorv32_pcpi_div.sv": "e3912ff393672f1eb73ba3153b6d2bd82289320d211056a5d1bcae4b6a61e4e2"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "resetn",
+      "reset_neg": true,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "adapt_x_to_zero",
+        "strip_assertions",
+        "strip_sim_only_checks",
+        "strip_timescale"
+      ],
+      "sv_features": [
+        "always_posedge",
+        "sync_reset_neg",
+        "fsm"
+      ],
+      "notes": "Adapted from upstream YosysHQ/picorv32: 1 'bx literal on pcpi_rd replaced with 'b0 for two-state semantics."
+    },
+    {
+      "id": "p32_pcpi_mul",
+      "repo": "YosysHQ/picorv32",
+      "repo_slug": "picorv32",
+      "stars": 4396,
+      "commit": "ef203c2b0a3fb793280f5114941416c425c5b461",
+      "license": "ISC",
+      "category": "CPU Multiplier",
+      "language": "Verilog",
+      "sequential": true,
+      "top": "picorv32_pcpi_mul",
+      "files": [
+        "picorv32/picorv32_pcpi_mul.sv"
+      ],
+      "file_sha256s": {
+        "picorv32/picorv32_pcpi_mul.sv": "0d97ae4c6ef3ff38221ded56a88aa9b6a57209a8112a08596f30779ce4542994"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "resetn",
+      "reset_neg": true,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_assertions",
+        "strip_sim_only_checks",
+        "strip_timescale"
+      ],
+      "sv_features": [
+        "always_posedge",
+        "generate",
+        "sync_reset_neg",
+        "signed"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "p32_pcpi_fast_mul",
+      "repo": "YosysHQ/picorv32",
+      "repo_slug": "picorv32",
+      "stars": 4396,
+      "commit": "ef203c2b0a3fb793280f5114941416c425c5b461",
+      "license": "ISC",
+      "category": "CPU Multiplier",
+      "language": "Verilog",
+      "sequential": true,
+      "top": "picorv32_pcpi_fast_mul",
+      "files": [
+        "picorv32/picorv32_pcpi_fast_mul.sv"
+      ],
+      "file_sha256s": {
+        "picorv32/picorv32_pcpi_fast_mul.sv": "70c18dc7db7bca49776c8c3e6f5a50626b1c50e70efffc3693eb9f5f3d2f4285"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "resetn",
+      "reset_neg": true,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_assertions",
+        "strip_sim_only_checks",
+        "strip_timescale"
+      ],
+      "sv_features": [
+        "always_posedge",
+        "signed",
+        "sync_reset_neg"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "p32_axi_adapter",
+      "repo": "YosysHQ/picorv32",
+      "repo_slug": "picorv32",
+      "stars": 4396,
+      "commit": "ef203c2b0a3fb793280f5114941416c425c5b461",
+      "license": "ISC",
+      "category": "Bus Adapter",
+      "language": "Verilog",
+      "sequential": true,
+      "top": "picorv32_axi_adapter",
+      "files": [
+        "picorv32/picorv32_axi_adapter.sv"
+      ],
+      "file_sha256s": {
+        "picorv32/picorv32_axi_adapter.sv": "24c82a9ca601950720ed3418117e98e4df676769a3efd5d799d677172e8f1187"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "resetn",
+      "reset_neg": true,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_assertions",
+        "strip_sim_only_checks",
+        "strip_timescale"
+      ],
+      "sv_features": [
+        "always_posedge",
+        "always_comb",
+        "sync_reset_neg",
+        "handshake"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ibex_alu",
+      "repo": "lowRISC/ibex",
+      "repo_slug": "ibex",
+      "stars": 2243,
+      "commit": "35c95d7a1324bcb6cd0a89c4276949301e8b4823",
+      "license": "Apache-2.0",
+      "category": "CPU ALU",
+      "language": "SystemVerilog",
+      "sequential": false,
+      "top": "ibex_alu",
+      "files": [
+        "ibex/rtl/ibex_pkg.sv",
+        "ibex/rtl/ibex_alu.sv"
+      ],
+      "file_sha256s": {
+        "ibex/rtl/ibex_pkg.sv": "d7f84c63a7afe34899fda2db9ea32a99e34e8eab04f898d805009105bdb4ecc8",
+        "ibex/rtl/ibex_alu.sv": "6fb9a6a300bb040ab62d6c12ccd9e29dc241f44d52ac2982b63e037cf66afee2"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [
+        "SYNTHESIS"
+      ],
+      "parameters": [],
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "package",
+        "enum",
+        "typedef",
+        "always_comb",
+        "for_generate",
+        "unique_case",
+        "function"
+      ],
+      "notes": "",
+      "timeout": 480,
+      "cpu_seconds": 420
+    },
+    {
+      "id": "ibex_branch_predict",
+      "repo": "lowRISC/ibex",
+      "repo_slug": "ibex",
+      "stars": 2243,
+      "commit": "35c95d7a1324bcb6cd0a89c4276949301e8b4823",
+      "license": "Apache-2.0",
+      "category": "CPU Frontend",
+      "language": "SystemVerilog",
+      "sequential": false,
+      "top": "ibex_branch_predict",
+      "files": [
+        "ibex/rtl/ibex_pkg.sv",
+        "ibex/rtl/ibex_branch_predict.sv"
+      ],
+      "file_sha256s": {
+        "ibex/rtl/ibex_pkg.sv": "d7f84c63a7afe34899fda2db9ea32a99e34e8eab04f898d805009105bdb4ecc8",
+        "ibex/rtl/ibex_branch_predict.sv": "2b38e41f12f4689a0f647efded8c57c731a14cef0a5457a30318ed09e777e4ad"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [
+        "ibex/vendor/lowrisc_ip/ip/prim/rtl"
+      ],
+      "defines": [
+        "SYNTHESIS"
+      ],
+      "parameters": [],
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_assert_includes",
+        "strip_assertions"
+      ],
+      "sv_features": [
+        "package",
+        "always_comb",
+        "bit_slicing"
+      ],
+      "notes": "",
+      "timeout": 480,
+      "cpu_seconds": 420
+    },
+    {
+      "id": "serv_alu",
+      "repo": "olofk/serv",
+      "repo_slug": "serv",
+      "stars": 1954,
+      "commit": "f200eb2ed7b69ac1c6b8eddd47654522aeee5ce8",
+      "license": "ISC",
+      "category": "Bit-Serial CPU ALU",
+      "language": "Verilog",
+      "sequential": true,
+      "top": "serv_alu",
+      "files": [
+        "serv/rtl/serv_alu.v"
+      ],
+      "file_sha256s": {
+        "serv/rtl/serv_alu.v": "2e0c31b5b992618e514083aacf10cb38c2229b68b3b1e93d6663104f32143332"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "always_posedge",
+        "parameterized",
+        "concat"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "serv_bufreg",
+      "repo": "olofk/serv",
+      "repo_slug": "serv",
+      "stars": 1954,
+      "commit": "f200eb2ed7b69ac1c6b8eddd47654522aeee5ce8",
+      "license": "ISC",
+      "category": "Bit-Serial CPU Datapath",
+      "language": "Verilog",
+      "sequential": true,
+      "top": "serv_bufreg",
+      "files": [
+        "serv/rtl/serv_bufreg.v"
+      ],
+      "file_sha256s": {
+        "serv/rtl/serv_bufreg.v": "76404174ec92c6cf68e0042798dede84d77c5e454c7f428afc7b9f612a3c52d4"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [],
+      "clock": "i_clk",
+      "polarity": "rising",
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "always_posedge",
+        "parameterized",
+        "generate"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "serv_decode",
+      "repo": "olofk/serv",
+      "repo_slug": "serv",
+      "stars": 1954,
+      "commit": "f200eb2ed7b69ac1c6b8eddd47654522aeee5ce8",
+      "license": "ISC",
+      "category": "Bit-Serial CPU Decoder",
+      "language": "Verilog",
+      "sequential": true,
+      "top": "serv_decode",
+      "files": [
+        "serv/rtl/serv_decode.v"
+      ],
+      "file_sha256s": {
+        "serv/rtl/serv_decode.v": "eac5b2097ebd1f4587d2aa27aba130897d057dd8a28ba678edce0f2a3c9f640a"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "always_posedge",
+        "parameterized",
+        "generate",
+        "always_comb"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "serv_immdec",
+      "repo": "olofk/serv",
+      "repo_slug": "serv",
+      "stars": 1954,
+      "commit": "f200eb2ed7b69ac1c6b8eddd47654522aeee5ce8",
+      "license": "ISC",
+      "category": "Bit-Serial CPU Decoder",
+      "language": "Verilog",
+      "sequential": true,
+      "top": "serv_immdec",
+      "files": [
+        "serv/rtl/serv_immdec.v"
+      ],
+      "file_sha256s": {
+        "serv/rtl/serv_immdec.v": "80ec5a265194eb40f3413742fc9da0a23ed78f8bdf5add3e58b45fa1850b2bd5"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [],
+      "clock": "i_clk",
+      "polarity": "rising",
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "always_posedge",
+        "parameterized",
+        "generate"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "tr_div",
+      "repo": "liangkangnan/tinyriscv",
+      "repo_slug": "tinyriscv",
+      "stars": 1596,
+      "commit": "7cb8c8aa0676a27bacb574a80ac20a3c4508c939",
+      "license": "Apache-2.0",
+      "category": "CPU Divider",
+      "language": "Verilog",
+      "sequential": true,
+      "top": "div",
+      "files": [
+        "tinyriscv/core/div.sv"
+      ],
+      "file_sha256s": {
+        "tinyriscv/core/div.sv": "ce5d8ad9405df0c1b156770e6fb2769768d46fe44f01467fceb6931d3a6a5eb4"
+      },
+      "include_header_sha256s": {
+        "tinyriscv/core/defines.sv": "bec91dc8796ef2d7475fb813a426b6c71efe3c2caeb8fdc9905a1a9101994266"
+      },
+      "include_dirs": [
+        "tinyriscv/core"
+      ],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst",
+      "reset_neg": true,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "always_posedge",
+        "fsm",
+        "sync_reset_neg",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "tr_id_ex",
+      "repo": "liangkangnan/tinyriscv",
+      "repo_slug": "tinyriscv",
+      "stars": 1596,
+      "commit": "7cb8c8aa0676a27bacb574a80ac20a3c4508c939",
+      "license": "Apache-2.0",
+      "category": "CPU Pipeline",
+      "language": "Verilog",
+      "sequential": true,
+      "top": "id_ex",
+      "files": [
+        "tinyriscv/core/id_ex.sv",
+        "tinyriscv/utils/gen_dff.sv"
+      ],
+      "file_sha256s": {
+        "tinyriscv/core/id_ex.sv": "cbdf24f9cfcea668f6cf887bea04b4dd6faa2396f95714f1443b566adf3c43e2",
+        "tinyriscv/utils/gen_dff.sv": "45ad966da07620af28376469b7f5d41c6bc07637575dd2de2f7e0394767d3763"
+      },
+      "include_header_sha256s": {
+        "tinyriscv/core/defines.sv": "bec91dc8796ef2d7475fb813a426b6c71efe3c2caeb8fdc9905a1a9101994266"
+      },
+      "include_dirs": [
+        "tinyriscv/core"
+      ],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst",
+      "reset_neg": true,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "hierarchy",
+        "parameterized",
+        "sync_reset_neg",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "tr_if_id",
+      "repo": "liangkangnan/tinyriscv",
+      "repo_slug": "tinyriscv",
+      "stars": 1596,
+      "commit": "7cb8c8aa0676a27bacb574a80ac20a3c4508c939",
+      "license": "Apache-2.0",
+      "category": "CPU Pipeline",
+      "language": "Verilog",
+      "sequential": true,
+      "top": "if_id",
+      "files": [
+        "tinyriscv/core/if_id.sv",
+        "tinyriscv/utils/gen_dff.sv"
+      ],
+      "file_sha256s": {
+        "tinyriscv/core/if_id.sv": "67ef7368b687d44154d9c552b36619ddf5ec7285fa734021c343f548cac5334a",
+        "tinyriscv/utils/gen_dff.sv": "45ad966da07620af28376469b7f5d41c6bc07637575dd2de2f7e0394767d3763"
+      },
+      "include_header_sha256s": {
+        "tinyriscv/core/defines.sv": "bec91dc8796ef2d7475fb813a426b6c71efe3c2caeb8fdc9905a1a9101994266"
+      },
+      "include_dirs": [
+        "tinyriscv/core"
+      ],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst",
+      "reset_neg": true,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "hierarchy",
+        "sync_reset_neg",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "tr_ex",
+      "repo": "liangkangnan/tinyriscv",
+      "repo_slug": "tinyriscv",
+      "stars": 1596,
+      "commit": "7cb8c8aa0676a27bacb574a80ac20a3c4508c939",
+      "license": "Apache-2.0",
+      "category": "CPU Execute",
+      "language": "Verilog",
+      "sequential": false,
+      "top": "ex",
+      "files": [
+        "tinyriscv/core/ex.sv"
+      ],
+      "file_sha256s": {
+        "tinyriscv/core/ex.sv": "e44264dab81b071734e3d5feed80c3ed3413b0db72d92d67f770b687df7a60f1"
+      },
+      "include_header_sha256s": {
+        "tinyriscv/core/defines.sv": "bec91dc8796ef2d7475fb813a426b6c71efe3c2caeb8fdc9905a1a9101994266"
+      },
+      "include_dirs": [
+        "tinyriscv/core"
+      ],
+      "defines": [],
+      "parameters": [],
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "always_comb",
+        "case",
+        "signed",
+        "include_header"
+      ],
+      "notes": "",
+      "timeout": 420,
+      "cpu_seconds": 360
+    },
+    {
+      "id": "tr_rib",
+      "repo": "liangkangnan/tinyriscv",
+      "repo_slug": "tinyriscv",
+      "stars": 1596,
+      "commit": "7cb8c8aa0676a27bacb574a80ac20a3c4508c939",
+      "license": "Apache-2.0",
+      "category": "Bus Interconnect",
+      "language": "Verilog",
+      "sequential": false,
+      "top": "rib",
+      "files": [
+        "tinyriscv/core/rib.sv"
+      ],
+      "file_sha256s": {
+        "tinyriscv/core/rib.sv": "d3fb14ec13f00425b3caebef4d76da7fdb44350041f1887b1abe5716a89adc0c"
+      },
+      "include_header_sha256s": {
+        "tinyriscv/core/defines.sv": "bec91dc8796ef2d7475fb813a426b6c71efe3c2caeb8fdc9905a1a9101994266"
+      },
+      "include_dirs": [
+        "tinyriscv/core"
+      ],
+      "defines": [],
+      "parameters": [],
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "always_comb",
+        "arbiter",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "h3_frontend",
+      "repo": "Wren6991/Hazard3",
+      "repo_slug": "hazard3",
+      "stars": 1156,
+      "commit": "8af992930f71a69b0e06c38734c1094f41a05ca0",
+      "license": "Apache-2.0",
+      "category": "CPU Frontend (Mixed)",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "hazard3_frontend",
+      "files": [
+        "hazard3/hazard3_frontend_sync.sv"
+      ],
+      "file_sha256s": {
+        "hazard3/hazard3_frontend_sync.sv": "c30b246632781ef3737482a68f1524f550329904f6829d8a2e5c5a03dce8fd2e"
+      },
+      "include_header_sha256s": {
+        "hazard3/hazard3_config.vh": "97fe2ce66d7575c0e298946a046a2a38417dccbbbff438689fde08253c0ec593",
+        "hazard3/hazard3_config_inst.vh": "2a828e076587b4358b4ffd9b6741a01fb4ffd4729b0708e5b523e3b66146b3d4",
+        "hazard3/rv_opcodes.vh": "9274adcd08b245fa5c8db615c6e1d7188d408973ca0374478702a58d076ce1ae"
+      },
+      "include_dirs": [
+        "hazard3"
+      ],
+      "defines": [],
+      "parameters": [
+        {
+          "name": "EXTENSION_C",
+          "value": "0"
+        }
+      ],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst_n",
+      "reset_neg": true,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "adapt_sync_reset"
+      ],
+      "sv_features": [
+        "mixed_comb_edge",
+        "canonical_flops",
+        "loop_index_precision",
+        "always_posedge",
+        "always_comb",
+        "unpacked_array",
+        "sync_reset_neg",
+        "include_header"
+      ],
+      "notes": "Adapted from upstream Wren6991/Hazard3 hazard3_frontend.v: only the 9 always @(posedge clk or negedge rst_n) sensitivity lists were converted to synchronous always @(posedge clk); all functional logic is untouched.",
+      "timeout": 600,
+      "cpu_seconds": 540,
+      "memory_mb": 6144
+    },
+    {
+      "id": "h3_regfile_1w2r",
+      "repo": "Wren6991/Hazard3",
+      "repo_slug": "hazard3",
+      "stars": 1156,
+      "commit": "8af992930f71a69b0e06c38734c1094f41a05ca0",
+      "license": "Apache-2.0",
+      "category": "CPU Register File",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "hazard3_regfile_1w2r",
+      "files": [
+        "hazard3/hazard3_regfile_1w2r.sv"
+      ],
+      "file_sha256s": {
+        "hazard3/hazard3_regfile_1w2r.sv": "2d32e2bcdab9a182f5c56bc95458a45342fb44f95ddc0dc67789f27d382a42a8"
+      },
+      "include_header_sha256s": {
+        "hazard3/hazard3_config.vh": "97fe2ce66d7575c0e298946a046a2a38417dccbbbff438689fde08253c0ec593"
+      },
+      "include_dirs": [
+        "hazard3"
+      ],
+      "defines": [],
+      "parameters": [],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst_n",
+      "reset_neg": true,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_vendor_attributes"
+      ],
+      "sv_features": [
+        "always_posedge",
+        "unpacked_array",
+        "sync_reset_neg",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "h3_priority_encode",
+      "repo": "Wren6991/Hazard3",
+      "repo_slug": "hazard3",
+      "stars": 1156,
+      "commit": "8af992930f71a69b0e06c38734c1094f41a05ca0",
+      "license": "Apache-2.0",
+      "category": "Arbiter/Encoder",
+      "language": "SystemVerilog",
+      "sequential": false,
+      "top": "hazard3_priority_encode",
+      "files": [
+        "hazard3/arith/hazard3_priority_encode.sv",
+        "hazard3/arith/hazard3_onehot_priority.sv",
+        "hazard3/arith/hazard3_onehot_encode.sv"
+      ],
+      "file_sha256s": {
+        "hazard3/arith/hazard3_priority_encode.sv": "40e97539f9b74111d5169d80417e1f286d3f088fb668513fdc7e03ae09a30fc7",
+        "hazard3/arith/hazard3_onehot_priority.sv": "355d6516cb8da6b4da69d227a0d609121fb0dfc6d04582c00d7b4286108f1084",
+        "hazard3/arith/hazard3_onehot_encode.sv": "be599236007909aa47da934129af2ce0cc27fd195f2f4dbbb0eb3a2e31c752d6"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [
+        "hazard3"
+      ],
+      "defines": [],
+      "parameters": [],
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "hierarchy",
+        "parameterized",
+        "generate",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "h3_onehot_prio_dyn",
+      "repo": "Wren6991/Hazard3",
+      "repo_slug": "hazard3",
+      "stars": 1156,
+      "commit": "8af992930f71a69b0e06c38734c1094f41a05ca0",
+      "license": "Apache-2.0",
+      "category": "Arbiter/Encoder",
+      "language": "SystemVerilog",
+      "sequential": false,
+      "top": "hazard3_onehot_priority_dynamic",
+      "files": [
+        "hazard3/arith/hazard3_onehot_priority_dynamic.sv",
+        "hazard3/arith/hazard3_onehot_priority.sv"
+      ],
+      "file_sha256s": {
+        "hazard3/arith/hazard3_onehot_priority_dynamic.sv": "52bb7595980d83540a9d3f72bc24ed7a564ba3fa7b01715b2add94636afd80b5",
+        "hazard3/arith/hazard3_onehot_priority.sv": "355d6516cb8da6b4da69d227a0d609121fb0dfc6d04582c00d7b4286108f1084"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [
+        "hazard3"
+      ],
+      "defines": [],
+      "parameters": [],
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "hierarchy",
+        "parameterized",
+        "generate",
+        "for_loop",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "h3_shift_barrel",
+      "repo": "Wren6991/Hazard3",
+      "repo_slug": "hazard3",
+      "stars": 1156,
+      "commit": "8af992930f71a69b0e06c38734c1094f41a05ca0",
+      "license": "Apache-2.0",
+      "category": "Shifter",
+      "language": "SystemVerilog",
+      "sequential": false,
+      "top": "hazard3_shift_barrel",
+      "files": [
+        "hazard3/arith/hazard3_shift_barrel.sv"
+      ],
+      "file_sha256s": {
+        "hazard3/arith/hazard3_shift_barrel.sv": "803c418da897b93ef046e33bddafbe9758b165b43f05281d290adc11c465939a"
+      },
+      "include_header_sha256s": {
+        "hazard3/hazard3_config.vh": "97fe2ce66d7575c0e298946a046a2a38417dccbbbff438689fde08253c0ec593",
+        "hazard3/hazard3_width_const.vh": "f5e473a0fa29b880736b395b5f5b3985ff435a80dddeeb4c07976996f57b73a4"
+      },
+      "include_dirs": [
+        "hazard3"
+      ],
+      "defines": [],
+      "parameters": [],
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_assertions"
+      ],
+      "sv_features": [
+        "always_comb",
+        "generate",
+        "parameterized",
+        "include_header"
+      ],
+      "notes": "",
+      "timeout": 420,
+      "cpu_seconds": 360
+    },
+    {
+      "id": "cc_popcount",
+      "repo": "pulp-platform/common_cells",
+      "repo_slug": "common_cells",
+      "stars": 831,
+      "commit": "1adcbe9310df0486372aece00843cb9bb19e2278",
+      "license": "SHL-0.51",
+      "category": "Bit Manipulation",
+      "language": "SystemVerilog",
+      "sequential": false,
+      "top": "cc_popcount",
+      "files": [
+        "common_cells/src/cc_popcount.sv"
+      ],
+      "file_sha256s": {
+        "common_cells/src/cc_popcount.sv": "0412972978d6fb4ad3780565bc8dd2661ea03e43e05e737d8264eba295c7c51e"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [
+        {
+          "name": "InputWidth",
+          "value": "16"
+        }
+      ],
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_sim_only_checks"
+      ],
+      "sv_features": [
+        "always_comb",
+        "for_loop",
+        "compound_assign",
+        "clog2",
+        "parameterized"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "cc_gray_to_binary",
+      "repo": "pulp-platform/common_cells",
+      "repo_slug": "common_cells",
+      "stars": 831,
+      "commit": "1adcbe9310df0486372aece00843cb9bb19e2278",
+      "license": "SHL-0.51",
+      "category": "Code Conversion",
+      "language": "SystemVerilog",
+      "sequential": false,
+      "top": "cc_gray_to_binary",
+      "files": [
+        "common_cells/src/cc_gray_to_binary.sv"
+      ],
+      "file_sha256s": {
+        "common_cells/src/cc_gray_to_binary.sv": "af6ea8c7bccc71783330e3f251f91bffb00ce8ec17e7546c9e7b5cbb7535674d"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [
+        "SYNTHESIS"
+      ],
+      "parameters": [
+        {
+          "name": "Width",
+          "value": "8"
+        }
+      ],
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "generate",
+        "parameterized",
+        "xor_prefix"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "pf_div",
+      "repo": "projf/projf-explore",
+      "repo_slug": "projf_explore",
+      "stars": 808,
+      "commit": "dd212c2e5e0e0d8bdcf93ba077630dbfd49ae708",
+      "license": "MIT",
+      "category": "Fixed-Point Math",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "div",
+      "files": [
+        "projf_explore/lib/maths/div.sv"
+      ],
+      "file_sha256s": {
+        "projf_explore/lib/maths/div.sv": "43633d2ece4ca654627bda0ceee1385f1a2e7146a8791c4122d7f61edc6391a4"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [
+        {
+          "name": "WIDTH",
+          "value": "8"
+        },
+        {
+          "name": "FBITS",
+          "value": "4"
+        }
+      ],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst",
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_timescale"
+      ],
+      "sv_features": [
+        "always_ff",
+        "always_comb",
+        "signed",
+        "fsm",
+        "clog2",
+        "sync_reset"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "pf_sqrt_int",
+      "repo": "projf/projf-explore",
+      "repo_slug": "projf_explore",
+      "stars": 808,
+      "commit": "dd212c2e5e0e0d8bdcf93ba077630dbfd49ae708",
+      "license": "MIT",
+      "category": "Integer Math",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "sqrt_int",
+      "files": [
+        "projf_explore/lib/maths/sqrt_int.sv"
+      ],
+      "file_sha256s": {
+        "projf_explore/lib/maths/sqrt_int.sv": "e50ce4d98efc9d770ab35e105b3ad209349a6fda5797957f1a2023edaebd0db5"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [
+        {
+          "name": "WIDTH",
+          "value": "8"
+        }
+      ],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_timescale"
+      ],
+      "sv_features": [
+        "always_ff",
+        "always_comb",
+        "clog2",
+        "parameterized"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "pf_mul",
+      "repo": "projf/projf-explore",
+      "repo_slug": "projf_explore",
+      "stars": 808,
+      "commit": "dd212c2e5e0e0d8bdcf93ba077630dbfd49ae708",
+      "license": "MIT",
+      "category": "Fixed-Point Math",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "mul",
+      "files": [
+        "projf_explore/lib/maths/mul.sv"
+      ],
+      "file_sha256s": {
+        "projf_explore/lib/maths/mul.sv": "472d5664d9e5194a26b20680aa0002fbf70b235480f270e6e302256f523577ae"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [
+        {
+          "name": "WIDTH",
+          "value": "8"
+        },
+        {
+          "name": "FBITS",
+          "value": "4"
+        }
+      ],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst",
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_timescale"
+      ],
+      "sv_features": [
+        "always_ff",
+        "always_comb",
+        "signed",
+        "sync_reset"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "bsg_fifo_shift_datapath",
+      "repo": "bespoke-silicon-group/basejump_stl",
+      "repo_slug": "basejump_stl",
+      "stars": 703,
+      "commit": "9b141608fee9b1347599bb774bb69462b8edf673",
+      "license": "BSD-3-Clause",
+      "category": "FIFO/Queue (Mixed)",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "bsg_fifo_shift_datapath",
+      "files": [
+        "basejump_stl/bsg_dataflow/bsg_fifo_shift_datapath.sv"
+      ],
+      "file_sha256s": {
+        "basejump_stl/bsg_dataflow/bsg_fifo_shift_datapath.sv": "0b43ce0adc690efde17433b0326cc08e00998c36df5d3c48b69d64bf63417a6c"
+      },
+      "include_header_sha256s": {
+        "basejump_stl/bsg_misc/bsg_defines.sv": "66ae46559b5bf496eba606b34b5fdb81eccb49b5f54f76fcc1e150ce70cfd76a"
+      },
+      "include_dirs": [
+        "basejump_stl/bsg_misc"
+      ],
+      "defines": [
+        "YOSYS",
+        "BSG_HIDE_FROM_SYNTHESIS"
+      ],
+      "parameters": [
+        {
+          "name": "width_p",
+          "value": "8"
+        },
+        {
+          "name": "els_p",
+          "value": "4"
+        }
+      ],
+      "clock": "clk_i",
+      "polarity": "rising",
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_bsg_abstract_module_macro"
+      ],
+      "sv_features": [
+        "mixed_comb_edge",
+        "canonical_flops",
+        "always_ff",
+        "always_comb",
+        "generate",
+        "unique_case",
+        "parameterized",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "bsg_fifo_reorder",
+      "repo": "bespoke-silicon-group/basejump_stl",
+      "repo_slug": "basejump_stl",
+      "stars": 703,
+      "commit": "9b141608fee9b1347599bb774bb69462b8edf673",
+      "license": "BSD-3-Clause",
+      "category": "FIFO/Queue",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "bsg_fifo_reorder",
+      "files": [
+        "basejump_stl/bsg_dataflow/bsg_fifo_reorder.sv",
+        "basejump_stl/bsg_dataflow/bsg_fifo_tracker.sv",
+        "basejump_stl/bsg_misc/bsg_circular_ptr.sv",
+        "basejump_stl/bsg_misc/bsg_decode_with_v.sv",
+        "basejump_stl/bsg_misc/bsg_decode.sv",
+        "basejump_stl/bsg_misc/bsg_dff_reset_set_clear.sv",
+        "basejump_stl/bsg_mem/bsg_mem_1r1w.sv",
+        "basejump_stl/bsg_mem/bsg_mem_1r1w_synth.sv"
+      ],
+      "file_sha256s": {
+        "basejump_stl/bsg_dataflow/bsg_fifo_reorder.sv": "7a03a88f9b321b10daf49aba22752e899355f38103acd5d2f77aff131dc35ac5",
+        "basejump_stl/bsg_dataflow/bsg_fifo_tracker.sv": "c90a187c54b4b43d25fafd952a39ffb8fb2ab82df93262f014f1ab0563b6cfb9",
+        "basejump_stl/bsg_misc/bsg_circular_ptr.sv": "b7dd4ac71acb8e31723934feb348d50100deb93473d71a2c902a9b47cf68e7d3",
+        "basejump_stl/bsg_misc/bsg_decode_with_v.sv": "9a8407737fb3870de3dee6c492fe1c5ba0cf18457ee9aadc53e36208016f68a3",
+        "basejump_stl/bsg_misc/bsg_decode.sv": "b44aa35b4f60f5b814f6595a301c53365b37a15221ad685c6ecca57c7ecb9ac5",
+        "basejump_stl/bsg_misc/bsg_dff_reset_set_clear.sv": "a2614f1c58c4c6b8a160e37aab8aec39d205a1dd56399e249792df28166467c1",
+        "basejump_stl/bsg_mem/bsg_mem_1r1w.sv": "bb022da12c8f00879a9103f510149a60a7869b70f3289cc1678fc65f387e66f3",
+        "basejump_stl/bsg_mem/bsg_mem_1r1w_synth.sv": "4cdd846936ce8e897d8cd5d877b1cb146b05dc1bfad14f394612a29bb6c9ee34"
+      },
+      "include_header_sha256s": {
+        "basejump_stl/bsg_misc/bsg_defines.sv": "66ae46559b5bf496eba606b34b5fdb81eccb49b5f54f76fcc1e150ce70cfd76a"
+      },
+      "include_dirs": [
+        "basejump_stl/bsg_misc"
+      ],
+      "defines": [
+        "YOSYS",
+        "BSG_HIDE_FROM_SYNTHESIS"
+      ],
+      "parameters": [
+        {
+          "name": "width_p",
+          "value": "8"
+        },
+        {
+          "name": "els_p",
+          "value": "4"
+        }
+      ],
+      "clock": "clk_i",
+      "polarity": "rising",
+      "reset": "reset_i",
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_assertions",
+        "strip_bsg_abstract_module_macro",
+        "strip_comment_directives",
+        "strip_sim_only_checks"
+      ],
+      "sv_features": [
+        "hierarchy",
+        "always_ff",
+        "unpacked_array",
+        "parameterized",
+        "sync_reset",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "bsg_fifo_1r1w_small",
+      "repo": "bespoke-silicon-group/basejump_stl",
+      "repo_slug": "basejump_stl",
+      "stars": 703,
+      "commit": "9b141608fee9b1347599bb774bb69462b8edf673",
+      "license": "BSD-3-Clause",
+      "category": "FIFO/Queue",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "bsg_fifo_1r1w_small",
+      "files": [
+        "basejump_stl/bsg_dataflow/bsg_fifo_1r1w_small.sv",
+        "basejump_stl/bsg_dataflow/bsg_fifo_1r1w_small_unhardened.sv",
+        "basejump_stl/bsg_dataflow/bsg_fifo_tracker.sv",
+        "basejump_stl/bsg_misc/bsg_circular_ptr.sv",
+        "basejump_stl/bsg_mem/bsg_mem_1r1w.sv",
+        "basejump_stl/bsg_mem/bsg_mem_1r1w_synth.sv"
+      ],
+      "file_sha256s": {
+        "basejump_stl/bsg_dataflow/bsg_fifo_1r1w_small.sv": "af8dc8f3a118ef3b39ee2a3ae0ba16f315884a7bfd7d919500d0dd3c465d2578",
+        "basejump_stl/bsg_dataflow/bsg_fifo_1r1w_small_unhardened.sv": "8cf2136fa16816dfa041f6ece3a7b1ec55d66c06d13a6f519007d8b69f61e063",
+        "basejump_stl/bsg_dataflow/bsg_fifo_tracker.sv": "c90a187c54b4b43d25fafd952a39ffb8fb2ab82df93262f014f1ab0563b6cfb9",
+        "basejump_stl/bsg_misc/bsg_circular_ptr.sv": "b7dd4ac71acb8e31723934feb348d50100deb93473d71a2c902a9b47cf68e7d3",
+        "basejump_stl/bsg_mem/bsg_mem_1r1w.sv": "bb022da12c8f00879a9103f510149a60a7869b70f3289cc1678fc65f387e66f3",
+        "basejump_stl/bsg_mem/bsg_mem_1r1w_synth.sv": "4cdd846936ce8e897d8cd5d877b1cb146b05dc1bfad14f394612a29bb6c9ee34"
+      },
+      "include_header_sha256s": {
+        "basejump_stl/bsg_misc/bsg_defines.sv": "66ae46559b5bf496eba606b34b5fdb81eccb49b5f54f76fcc1e150ce70cfd76a"
+      },
+      "include_dirs": [
+        "basejump_stl/bsg_misc"
+      ],
+      "defines": [
+        "YOSYS",
+        "BSG_HIDE_FROM_SYNTHESIS"
+      ],
+      "parameters": [
+        {
+          "name": "width_p",
+          "value": "8"
+        },
+        {
+          "name": "els_p",
+          "value": "4"
+        }
+      ],
+      "clock": "clk_i",
+      "polarity": "rising",
+      "reset": "reset_i",
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_assertions",
+        "strip_bsg_abstract_module_macro",
+        "strip_comment_directives",
+        "strip_sim_only_checks"
+      ],
+      "sv_features": [
+        "hierarchy",
+        "always_ff",
+        "unpacked_array",
+        "parameterized",
+        "sync_reset",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "bsg_arb_round_robin",
+      "repo": "bespoke-silicon-group/basejump_stl",
+      "repo_slug": "basejump_stl",
+      "stars": 703,
+      "commit": "9b141608fee9b1347599bb774bb69462b8edf673",
+      "license": "BSD-3-Clause",
+      "category": "Arbiter/Encoder",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "bsg_arb_round_robin",
+      "files": [
+        "basejump_stl/bsg_misc/bsg_arb_round_robin.sv",
+        "basejump_stl/bsg_misc/bsg_arb_fixed.sv",
+        "basejump_stl/bsg_misc/bsg_priority_encode.sv",
+        "basejump_stl/bsg_misc/bsg_priority_encode_one_hot_out.sv",
+        "basejump_stl/bsg_misc/bsg_thermometer_count.sv",
+        "basejump_stl/bsg_misc/bsg_scan.sv",
+        "basejump_stl/bsg_misc/bsg_encode_one_hot.sv",
+        "basejump_stl/bsg_misc/bsg_rotate_right.sv",
+        "basejump_stl/bsg_misc/bsg_rotate_left.sv",
+        "basejump_stl/bsg_misc/bsg_circular_ptr.sv"
+      ],
+      "file_sha256s": {
+        "basejump_stl/bsg_misc/bsg_arb_round_robin.sv": "b24774f2d67712481d3c7cd616aa2d49664e35a2d74186b45ff2edc46bf0f850",
+        "basejump_stl/bsg_misc/bsg_arb_fixed.sv": "7bfcf834d7b14dd666223e9570e926c2faefdf50defeade13a943fb2ef4d2e97",
+        "basejump_stl/bsg_misc/bsg_priority_encode.sv": "a6f9443d340fce513c265818e6113bc1f76bd3bac9e8004d1a362ae42c7cd232",
+        "basejump_stl/bsg_misc/bsg_priority_encode_one_hot_out.sv": "e8aa3d173dd379f70f3c0ac46d42ee009f1236aacf96d89598ab851e1236c4b4",
+        "basejump_stl/bsg_misc/bsg_thermometer_count.sv": "9755a6407cd85f1ac84d6fc448ad89b3e359e207f90923c51b9a6e1b85ea9a7c",
+        "basejump_stl/bsg_misc/bsg_scan.sv": "eb861886b98fbc6004f2c5f619b34eca9a553daff8dfa38db2a5a55fb564af7a",
+        "basejump_stl/bsg_misc/bsg_encode_one_hot.sv": "104e9721ee049127d747ac58b444f8069dfb0baba99e1bfdc3bb6856c1d7f9d1",
+        "basejump_stl/bsg_misc/bsg_rotate_right.sv": "ce815cd0bdc470306a4bc64cec9033f4484972efaf9aef0cfd61b617e8f9144f",
+        "basejump_stl/bsg_misc/bsg_rotate_left.sv": "87af9c900c2559bf6dc9e1e0747610be3a067601cc419262a094dc47de85c8f4",
+        "basejump_stl/bsg_misc/bsg_circular_ptr.sv": "b7dd4ac71acb8e31723934feb348d50100deb93473d71a2c902a9b47cf68e7d3"
+      },
+      "include_header_sha256s": {
+        "basejump_stl/bsg_misc/bsg_defines.sv": "66ae46559b5bf496eba606b34b5fdb81eccb49b5f54f76fcc1e150ce70cfd76a"
+      },
+      "include_dirs": [
+        "basejump_stl/bsg_misc"
+      ],
+      "defines": [
+        "YOSYS",
+        "BSG_HIDE_FROM_SYNTHESIS"
+      ],
+      "parameters": [
+        {
+          "name": "width_p",
+          "value": "4"
+        }
+      ],
+      "clock": "clk_i",
+      "polarity": "rising",
+      "reset": "reset_i",
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_assertions",
+        "strip_bsg_abstract_module_macro",
+        "strip_comment_directives",
+        "strip_sim_only_checks"
+      ],
+      "sv_features": [
+        "hierarchy",
+        "always_ff",
+        "generate",
+        "parameterized",
+        "sync_reset",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "bsg_sipo_full",
+      "repo": "bespoke-silicon-group/basejump_stl",
+      "repo_slug": "basejump_stl",
+      "stars": 703,
+      "commit": "9b141608fee9b1347599bb774bb69462b8edf673",
+      "license": "BSD-3-Clause",
+      "category": "Dataflow/SIPO",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "bsg_serial_in_parallel_out_full",
+      "files": [
+        "basejump_stl/bsg_dataflow/bsg_serial_in_parallel_out_full.sv",
+        "basejump_stl/bsg_misc/bsg_array_reverse.sv",
+        "basejump_stl/bsg_dataflow/bsg_round_robin_1_to_n.sv",
+        "basejump_stl/bsg_misc/bsg_circular_ptr.sv",
+        "basejump_stl/bsg_dataflow/bsg_two_fifo.sv",
+        "basejump_stl/bsg_dataflow/bsg_one_fifo.sv",
+        "basejump_stl/bsg_misc/bsg_dff_en.sv",
+        "basejump_stl/bsg_misc/bsg_dff_reset.sv",
+        "basejump_stl/bsg_mem/bsg_mem_1r1w.sv",
+        "basejump_stl/bsg_mem/bsg_mem_1r1w_synth.sv"
+      ],
+      "file_sha256s": {
+        "basejump_stl/bsg_dataflow/bsg_serial_in_parallel_out_full.sv": "2a0261782c7b26eb792d81fff0323be787a370c43064b56f2f8ca06971aeed0a",
+        "basejump_stl/bsg_misc/bsg_array_reverse.sv": "ec7c1f99562d1d4790ec63c8cce7afce347454dd4e0613995b7b5f467ce0df97",
+        "basejump_stl/bsg_dataflow/bsg_round_robin_1_to_n.sv": "786e7a4d8cd98e4844dc0d64163c1124fd56b969455ba4f1b12ed4d0f0486b26",
+        "basejump_stl/bsg_misc/bsg_circular_ptr.sv": "b7dd4ac71acb8e31723934feb348d50100deb93473d71a2c902a9b47cf68e7d3",
+        "basejump_stl/bsg_dataflow/bsg_two_fifo.sv": "66c04a00126523d79d3a881058a02a3b1bf040c5a0742910a93c0233c7e134da",
+        "basejump_stl/bsg_dataflow/bsg_one_fifo.sv": "33228bb68e1872dc6bfff412cfac40b6126c7b004f51e10148986e9e46ad8d67",
+        "basejump_stl/bsg_misc/bsg_dff_en.sv": "0c0c9bd13a8ae70b4063689913d2dc34445b35020223d214634c88b570e97f3e",
+        "basejump_stl/bsg_misc/bsg_dff_reset.sv": "a02dfb79af39c0b6dab73a59f795d4f085d559fbf8b947d7015a68de33cc06bc",
+        "basejump_stl/bsg_mem/bsg_mem_1r1w.sv": "bb022da12c8f00879a9103f510149a60a7869b70f3289cc1678fc65f387e66f3",
+        "basejump_stl/bsg_mem/bsg_mem_1r1w_synth.sv": "4cdd846936ce8e897d8cd5d877b1cb146b05dc1bfad14f394612a29bb6c9ee34"
+      },
+      "include_header_sha256s": {
+        "basejump_stl/bsg_misc/bsg_defines.sv": "66ae46559b5bf496eba606b34b5fdb81eccb49b5f54f76fcc1e150ce70cfd76a"
+      },
+      "include_dirs": [
+        "basejump_stl/bsg_misc"
+      ],
+      "defines": [
+        "YOSYS",
+        "BSG_HIDE_FROM_SYNTHESIS"
+      ],
+      "parameters": [
+        {
+          "name": "width_p",
+          "value": "8"
+        },
+        {
+          "name": "els_p",
+          "value": "4"
+        }
+      ],
+      "clock": "clk_i",
+      "polarity": "rising",
+      "reset": "reset_i",
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_assertions",
+        "strip_bsg_abstract_module_macro",
+        "strip_comment_directives",
+        "strip_sim_only_checks"
+      ],
+      "sv_features": [
+        "hierarchy",
+        "always_ff",
+        "generate",
+        "parameterized",
+        "sync_reset",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "bsg_crossbar_o_by_i",
+      "repo": "bespoke-silicon-group/basejump_stl",
+      "repo_slug": "basejump_stl",
+      "stars": 703,
+      "commit": "9b141608fee9b1347599bb774bb69462b8edf673",
+      "license": "BSD-3-Clause",
+      "category": "Crossbar/Switch",
+      "language": "SystemVerilog",
+      "sequential": false,
+      "top": "bsg_crossbar_o_by_i",
+      "files": [
+        "basejump_stl/bsg_misc/bsg_crossbar_o_by_i.sv",
+        "basejump_stl/bsg_misc/bsg_mux_one_hot.sv"
+      ],
+      "file_sha256s": {
+        "basejump_stl/bsg_misc/bsg_crossbar_o_by_i.sv": "fdaf1fd473da14cfa2fc7771cbfe60e578570ba4af26a40c9f11d0613f337db5",
+        "basejump_stl/bsg_misc/bsg_mux_one_hot.sv": "dce0f46b6a1ed8a83bac2f8df3e127a51778f1cb9f5ff479ce27f854a1c49678"
+      },
+      "include_header_sha256s": {
+        "basejump_stl/bsg_misc/bsg_defines.sv": "66ae46559b5bf496eba606b34b5fdb81eccb49b5f54f76fcc1e150ce70cfd76a"
+      },
+      "include_dirs": [
+        "basejump_stl/bsg_misc"
+      ],
+      "defines": [
+        "YOSYS",
+        "BSG_HIDE_FROM_SYNTHESIS"
+      ],
+      "parameters": [
+        {
+          "name": "i_els_p",
+          "value": "4"
+        },
+        {
+          "name": "o_els_p",
+          "value": "4"
+        },
+        {
+          "name": "width_p",
+          "value": "8"
+        }
+      ],
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_bsg_abstract_module_macro"
+      ],
+      "sv_features": [
+        "hierarchy",
+        "generate",
+        "packed_2d_array",
+        "parameterized",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "bsg_popcount",
+      "repo": "bespoke-silicon-group/basejump_stl",
+      "repo_slug": "basejump_stl",
+      "stars": 703,
+      "commit": "9b141608fee9b1347599bb774bb69462b8edf673",
+      "license": "BSD-3-Clause",
+      "category": "Bit Manipulation",
+      "language": "SystemVerilog",
+      "sequential": false,
+      "top": "bsg_popcount",
+      "files": [
+        "basejump_stl/bsg_misc/bsg_popcount.sv"
+      ],
+      "file_sha256s": {
+        "basejump_stl/bsg_misc/bsg_popcount.sv": "45ec133933649442bd4c0478b69ecefabe74bd85cfd5aab7f781a7440ca592e2"
+      },
+      "include_header_sha256s": {
+        "basejump_stl/bsg_misc/bsg_defines.sv": "66ae46559b5bf496eba606b34b5fdb81eccb49b5f54f76fcc1e150ce70cfd76a"
+      },
+      "include_dirs": [
+        "basejump_stl/bsg_misc"
+      ],
+      "defines": [
+        "YOSYS",
+        "BSG_HIDE_FROM_SYNTHESIS"
+      ],
+      "parameters": [
+        {
+          "name": "width_p",
+          "value": "8"
+        }
+      ],
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_bsg_abstract_module_macro"
+      ],
+      "sv_features": [
+        "hierarchy",
+        "recursive_module_inst",
+        "generate",
+        "clog2",
+        "include_header"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "cvw_spi_fifo",
+      "repo": "openhwfoundation/cvw",
+      "repo_slug": "cvw",
+      "stars": 692,
+      "commit": "a203939bdd9027d4501cb48d33afd204185179c9",
+      "license": "Apache-2.0 WITH SHL-2.1",
+      "category": "FIFO/Queue",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "spi_fifo",
+      "files": [
+        "cvw/src/generic/flop/flopenr.sv",
+        "cvw/src/uncore/spi_fifo.sv"
+      ],
+      "file_sha256s": {
+        "cvw/src/generic/flop/flopenr.sv": "a405feb6fb16d8c21df7009d2cf78a389849031a4fe2e92d7c040db354e6516c",
+        "cvw/src/uncore/spi_fifo.sv": "841fa075d41cd6490e1add5efc2f9db30814577b1a835aa9976464839a928912"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [
+        {
+          "name": "M",
+          "value": "3"
+        },
+        {
+          "name": "N",
+          "value": "8"
+        }
+      ],
+      "clock": "PCLK",
+      "polarity": "rising",
+      "reset": "PRESETn",
+      "reset_neg": true,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "hierarchy",
+        "always_ff",
+        "unpacked_array",
+        "parameterized",
+        "sync_reset_neg"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "cvw_tlblru",
+      "repo": "openhwfoundation/cvw",
+      "repo_slug": "cvw",
+      "stars": 692,
+      "commit": "a203939bdd9027d4501cb48d33afd204185179c9",
+      "license": "Apache-2.0 WITH SHL-2.1",
+      "category": "Cache/TLB Control",
+      "language": "SystemVerilog",
+      "sequential": true,
+      "top": "tlblru",
+      "files": [
+        "cvw/src/generic/flop/flopenr.sv",
+        "cvw/src/generic/flop/flopr.sv",
+        "cvw/src/generic/priorityonehot.sv",
+        "cvw/src/mmu/tlb/tlblru.sv"
+      ],
+      "file_sha256s": {
+        "cvw/src/generic/flop/flopenr.sv": "a405feb6fb16d8c21df7009d2cf78a389849031a4fe2e92d7c040db354e6516c",
+        "cvw/src/generic/flop/flopr.sv": "6c775c0607b8b1023ce757adb79f7af4f6f49f310b9db8cd4145b5b36542eff6",
+        "cvw/src/generic/priorityonehot.sv": "20e2d329e211b6b12db7c0484bdca7f4ccc67949ebc5949c1b7d6f61bcce17c7",
+        "cvw/src/mmu/tlb/tlblru.sv": "c59128bd2d7d8458e7da4218e2aa9c7958c3517c8cda82ec55bd2fb44142d9e5"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [
+        {
+          "name": "TLB_ENTRIES",
+          "value": "4"
+        }
+      ],
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "reset",
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [],
+      "sv_features": [
+        "hierarchy",
+        "always_ff",
+        "generate",
+        "parameterized",
+        "sync_reset"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "cvw_priorityaomux",
+      "repo": "openhwfoundation/cvw",
+      "repo_slug": "cvw",
+      "stars": 692,
+      "commit": "a203939bdd9027d4501cb48d33afd204185179c9",
+      "license": "Apache-2.0 WITH SHL-2.1",
+      "category": "Arbiter/Encoder",
+      "language": "SystemVerilog",
+      "sequential": false,
+      "top": "priorityaomux",
+      "files": [
+        "cvw/src/generic/priorityonehot.sv",
+        "cvw/src/generic/or_rows.sv",
+        "cvw/src/rvvi/priorityaomux.sv"
+      ],
+      "file_sha256s": {
+        "cvw/src/generic/priorityonehot.sv": "20e2d329e211b6b12db7c0484bdca7f4ccc67949ebc5949c1b7d6f61bcce17c7",
+        "cvw/src/generic/or_rows.sv": "5f8ab5da0e12407a7714657d17003b8e6f52d322294d28b4a98bcdb460371697",
+        "cvw/src/rvvi/priorityaomux.sv": "8da2486ed76e4e88143aafa0f7c820888d1ba20d71275a8d0c4cd99cd32bd1a8"
+      },
+      "include_header_sha256s": {},
+      "include_dirs": [],
+      "defines": [],
+      "parameters": [
+        {
+          "name": "ROWS",
+          "value": "4"
+        },
+        {
+          "name": "COLS",
+          "value": "32"
+        }
+      ],
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "rounds": 16,
+      "height": 128,
+      "sanitizations": [
+        "strip_comment_directives"
+      ],
+      "sv_features": [
+        "hierarchy",
+        "parameterized",
+        "generate"
+      ],
+      "notes": ""
+    }
+  ]
+}

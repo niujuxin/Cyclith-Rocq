@@ -1,0 +1,8 @@
+# Benchmark generated outputs and build caches
+out/
+diffsim/vo/
+diffsim/rtl_build/
+diffsim/rocq_build/
+diffsim/stimuli/
+diffsim/rtl_traces/
+diffsim/rocq_traces/
