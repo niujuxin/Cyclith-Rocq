@@ -10,7 +10,7 @@ COQBIN_ARG := $(if $(findstring /,$(ROCQ)),COQBIN=$(dir $(ROCQ)),)
 
 # External Slang dependency (pre-installed under SLANG_PREFIX, or uninstalled build tree via SLANG_SRC + SLANG_BUILD)
 CXX ?= c++
-CXXFLAGS ?= -O0 -g0
+CXXFLAGS ?= -O2 -g0
 ifneq ($(strip $(SLANG_SRC)),)
   ifndef SLANG_BUILD
     $(error SLANG_BUILD must be set when SLANG_SRC is set)

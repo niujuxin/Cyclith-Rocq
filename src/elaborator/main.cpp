@@ -3,6 +3,7 @@
 #include "slang/parsing/Preprocessor.h"
 #include "generated/schema_table.hpp"
 #include "slang/ast/Compilation.h"
+#include "slang/ast/symbols/BlockSymbols.h"
 #include "slang/ast/symbols/CompilationUnitSymbols.h"
 #include "slang/ast/symbols/InstanceSymbols.h"
 #include "slang/ast/symbols/ParameterSymbols.h"
@@ -12,6 +13,7 @@
 #include "slang/text/SourceManager.h"
 #include <algorithm>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
@@ -88,8 +90,6 @@ int main(int argc, char **argv) {
         if (inc.buffer.id && reviewedBuffers.insert(inc.buffer.id).second)
           reviewDirectives(inc.buffer, sourceManager, true);
       }
-      SourceReview review;
-      tree->root().visit(review);
       compilation.addSyntaxTree(tree);
     };
     std::vector<SourceBuffer> buffers, allBuffers;
@@ -112,6 +112,44 @@ int main(int argc, char **argv) {
     auto &root = compilation.getRoot();
     if (root.topInstances.size() != 1)
       throw std::runtime_error("top count");
+    std::set<const syntax::SyntaxNode*> reachableModules;
+    std::set<const Scope*> visitedScopes;
+    std::function<void(const Scope&)> collectReachable = [&](const Scope &scope) {
+      if (!visitedScopes.insert(&scope).second)
+        return;
+      for (auto &member : scope.members()) {
+        if (member.kind == SymbolKind::Instance) {
+          auto &inst = member.as<InstanceSymbol>();
+          if (auto *syn = inst.body.getDefinition().getSyntax())
+            reachableModules.insert(syn);
+          if (auto *syn = inst.body.getSyntax())
+            reachableModules.insert(syn);
+          collectReachable(inst.body);
+        } else if (member.kind == SymbolKind::GenerateBlock) {
+          auto &gb = member.as<GenerateBlockSymbol>();
+          if (!gb.isUninstantiated)
+            collectReachable(gb);
+        } else if (member.kind == SymbolKind::GenerateBlockArray) {
+          for (auto *entry : member.as<GenerateBlockArraySymbol>().entries) {
+            if (entry && !entry->isUninstantiated)
+              collectReachable(*entry);
+          }
+        }
+      }
+    };
+    {
+      auto &topInst = *root.topInstances[0];
+      if (auto *syn = topInst.body.getDefinition().getSyntax())
+        reachableModules.insert(syn);
+      if (auto *syn = topInst.body.getSyntax())
+        reachableModules.insert(syn);
+      collectReachable(topInst.body);
+    }
+    for (auto &tree : compilation.getSyntaxTrees()) {
+      SourceReview review;
+      review.reachableModules = &reachableModules;
+      tree->root().visit(review);
+    }
     DiagnosticEngine diagnosticEngine(sourceManager);
     for (auto &d : compilation.getAllDiagnostics())
       if (diagnosticEngine.getSeverity(d.code, d.location) == DiagnosticSeverity::Error ||

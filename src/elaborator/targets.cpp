@@ -54,8 +54,8 @@ Term Mapper::target(const Expression &e, unsigned depth) {
       xs.push_back(target(*x, depth + 1));
     Term r = c("LNil");
     for (auto i = xs.rbegin(); i != xs.rend(); ++i)
-      r = c("LCons", {*i, r});
-    return c("LConcat", {annotation(e), r});
+      r = c("LCons", {std::move(*i), std::move(r)});
+    return c("LConcat", {annotation(e), std::move(r)});
   }
   throw std::runtime_error("unsupported recursive target");
 }

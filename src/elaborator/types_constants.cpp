@@ -1,8 +1,13 @@
 #include "mapper.hpp"
+#include "slang/ast/ASTVisitor.h"
 #include "slang/ast/Compilation.h"
 #include "slang/ast/EvalContext.h"
 #include "slang/ast/expressions/LiteralExpressions.h"
+#include "slang/ast/statements/LoopStatements.h"
+#include "slang/ast/statements/MiscStatements.h"
+#include "slang/ast/symbols/BlockSymbols.h"
 #include "slang/ast/symbols/InstanceSymbols.h"
+#include "slang/ast/symbols/MemberSymbols.h"
 #include "slang/ast/symbols/VariableSymbols.h"
 #include "slang/ast/types/AllTypes.h"
 #include "slang/syntax/AllSyntax.h"
@@ -30,13 +35,20 @@ Term Mapper::type(const Type &t, unsigned depth) {
   auto savedScope = currentScope;
   auto savedOccurrence = occurrenceContext;
   for (auto *scope = t.getParentScope(); scope;
-       scope = scope->asSymbol().getParentScope())
+       scope = scope->asSymbol().getParentScope()) {
+    auto k = scope->asSymbol().kind;
+    if (k == SymbolKind::InstanceBody || k == SymbolKind::Subroutine ||
+        k == SymbolKind::GenerateBlock ||
+        k == SymbolKind::GenerateBlockArray ||
+        k == SymbolKind::StatementBlock)
+      break;
     if (globalContexts.count(scope)) {
       currentOwner = globalContexts.at(scope).first;
       currentScope = globalContexts.at(scope).second;
       occurrenceContext = false;
       break;
     }
+  }
   budget();
   auto n = types.size();
   typeIds[&t] = n;
@@ -154,7 +166,103 @@ Term Mapper::type(const Type &t, unsigned depth) {
   return id("TyId", n);
 }
 
+namespace {
+struct DescendingIndexedPatternChecker
+    : slang::ast::ASTVisitor<DescendingIndexedPatternChecker, true, true> {
+  std::set<const Symbol *> visitedSymbols;
+  std::set<const Expression *> visitedExprs;
+
+  void checkExpr(const Expression *e) {
+    if (e && visitedExprs.insert(e).second)
+      e->visit(*this);
+  }
+
+  void handle(const StructuredAssignmentPatternExpression &p) {
+    if (!p.indexSetters.empty() && p.type) {
+      auto &t = p.type->getCanonicalType();
+      if (t.kind == SymbolKind::PackedArrayType ||
+          t.kind == SymbolKind::FixedSizeUnpackedArrayType) {
+        auto r = t.kind == SymbolKind::FixedSizeUnpackedArrayType
+                     ? t.as<FixedSizeUnpackedArrayType>().range
+                     : t.as<PackedArrayType>().range;
+        if (r.isLittleEndian())
+          throw std::runtime_error(
+              "indexed assignment pattern on descending array unsupported in "
+              "constant expression (slang v9.1 bug)");
+      }
+    }
+    visitDefault(p);
+    for (auto *elem : p.elements())
+      checkExpr(elem);
+  }
+
+  void handle(const NamedValueExpression &nv) {
+    if ((nv.symbol.kind == SymbolKind::Parameter ||
+         nv.symbol.kind == SymbolKind::EnumValue) &&
+        visitedSymbols.insert(&nv.symbol).second)
+      checkExpr(nv.symbol.as<ValueSymbol>().getInitializer());
+  }
+
+  void checkScopeMembers(const Scope &scope) {
+    for (auto &m : scope.members()) {
+      if (m.kind == SymbolKind::Variable || m.kind == SymbolKind::Parameter ||
+          m.kind == SymbolKind::EnumValue) {
+        if (visitedSymbols.insert(&m).second)
+          checkExpr(m.as<ValueSymbol>().getInitializer());
+      } else if (m.kind == SymbolKind::TransparentMember) {
+        auto &wrapped = m.as<TransparentMemberSymbol>().wrapped;
+        if (visitedSymbols.insert(&wrapped).second)
+          checkExpr(wrapped.as<ValueSymbol>().getInitializer());
+      } else if (m.kind == SymbolKind::StatementBlock) {
+        if (visitedSymbols.insert(&m).second)
+          checkScopeMembers(m.as<StatementBlockSymbol>());
+      }
+    }
+  }
+
+  void handle(const VariableDeclStatement &stmt) {
+    if (visitedSymbols.insert(&stmt.symbol).second)
+      checkExpr(stmt.symbol.getInitializer());
+    visitDefault(stmt);
+  }
+
+  void handle(const BlockStatement &stmt) {
+    if (stmt.blockSymbol && visitedSymbols.insert(stmt.blockSymbol).second)
+      checkScopeMembers(*stmt.blockSymbol);
+    visitDefault(stmt);
+  }
+
+  void handle(const ForLoopStatement &stmt) {
+    for (auto *v : stmt.loopVars)
+      if (v && visitedSymbols.insert(v).second)
+        checkExpr(v->getInitializer());
+    visitDefault(stmt);
+  }
+
+  void handle(const CallExpression &call) {
+    visitDefault(call);
+    if (!call.isSystemCall() && !call.thisClass() &&
+        std::holds_alternative<const SubroutineSymbol *>(call.subroutine)) {
+      if (auto *sub = std::get<const SubroutineSymbol *>(call.subroutine)) {
+        if (visitedSymbols.insert(sub).second) {
+          checkScopeMembers(*sub);
+          sub->getBody().visit(*this);
+        }
+      }
+    }
+  }
+};
+} // namespace
+
+void rejectSlangV91DescendingIndexedPattern(const Expression *e) {
+  if (!e)
+    return;
+  DescendingIndexedPatternChecker checker;
+  checker.checkExpr(e);
+}
+
 SVInt Mapper::staticInteger(const Expression &e) {
+  rejectSlangV91DescendingIndexedPattern(&e);
   EvalContext ctx(ASTContext(*evaluationScope, LookupLocation::max));
   auto v = e.eval(ctx);
   if (!v.isInteger() || ctx.getAllDiagnostics().size())

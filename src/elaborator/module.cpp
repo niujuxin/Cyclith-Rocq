@@ -21,7 +21,11 @@ namespace cyclith {
 void Mapper::members(const Scope &scope) {
   for (auto &s : scope.members())
     if (s.kind != SymbolKind::WildcardImport &&
-        s.kind != SymbolKind::ExplicitImport)
+        s.kind != SymbolKind::ExplicitImport &&
+        s.kind != SymbolKind::Subroutine)
+      allocate(s);
+  for (auto &s : scope.members())
+    if (s.kind == SymbolKind::Subroutine)
       allocate(s);
   for (auto &s : scope.members())
     if (s.kind == SymbolKind::ProceduralBlock)
@@ -82,6 +86,7 @@ size_t Mapper::instance(const InstanceSymbol &native, Term parent) {
   auto savedOwner = currentOwner;
   auto savedSymbols = symbolIds;
   auto savedTypes = typeIds;
+  auto savedFields = fieldIds;
   auto savedItems = std::move(items), savedConfig = std::move(configValues),
        savedChildren = std::move(childIds),
        savedGenerated = std::move(generatedIds);
@@ -91,6 +96,9 @@ size_t Mapper::instance(const InstanceSymbol &native, Term parent) {
   auto number = currentInstance;
   instances.push_back(c("pending"));
   instanceSymbols.emplace_back();
+  instanceTypes.emplace_back();
+  instanceFields.emplace_back();
+  instanceScopes.push_back(0);
   currentScope = scopes.size();
   auto scopeNumber = currentScope;
   evaluationScope = &native.body;
@@ -99,6 +107,7 @@ size_t Mapper::instance(const InstanceSymbol &native, Term parent) {
   symbolIds = sharedSymbols;
   currentOwner = c("InstanceOwner", {id("InstId", currentInstance)});
   typeIds = sharedTypes;
+  fieldIds = sharedFields;
   items.clear();
   configValues.clear();
   childIds.clear();
@@ -158,10 +167,14 @@ size_t Mapper::instance(const InstanceSymbol &native, Term parent) {
               list(portIds), list(), decls, list(items), list(childIds),
               list(generatedIds)}));
   instanceSymbols[number] = symbolIds;
+  instanceTypes[number] = typeIds;
+  instanceFields[number] = fieldIds;
+  instanceScopes[number] = scopeNumber;
   occurrenceContext = savedOccurrence;
   currentOwner = savedOwner;
   symbolIds = std::move(savedSymbols);
   typeIds = std::move(savedTypes);
+  fieldIds = std::move(savedFields);
   items = std::move(savedItems);
   configValues = std::move(savedConfig);
   childIds = std::move(savedChildren);

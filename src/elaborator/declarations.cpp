@@ -43,6 +43,7 @@ void Mapper::allocate(const Symbol &s) {
   }
   if (s.kind == SymbolKind::Parameter) {
     auto &p = s.as<ParameterSymbol>();
+    rejectSlangV91DescendingIndexedPattern(p.getInitializer());
     auto &v = p.getValue();
     auto n = symbols.size();
     symbolIds[&s] = n;

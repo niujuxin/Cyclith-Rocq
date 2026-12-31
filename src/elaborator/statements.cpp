@@ -65,7 +65,7 @@ Term Mapper::stmtseq(const Statement &s, size_t scope, unsigned depth) {
     xs.push_back(stmt(s, scope, depth + 1));
   Term r = c("SNil");
   for (auto i = xs.rbegin(); i != xs.rend(); ++i)
-    r = c("SCons", {*i, r});
+    r = c("SCons", {std::move(*i), std::move(r)});
   return r;
 }
 
@@ -195,11 +195,7 @@ Term Mapper::caseStatement(const Statement &statement, Term an, size_t scope,
   if (v.condition != CaseStatementCondition::Normal &&
       v.condition != CaseStatementCondition::WildcardJustZ)
     throw std::runtime_error("unsupported wildcard case");
-  struct Arm {
-    uint64_t offset;
-    Term term;
-  };
-  std::vector<Arm> arms;
+  std::vector<Term> arms;
   for (auto &g : v.items) {
     std::vector<Term> labels;
     for (auto *e : g.expressions) {
@@ -225,33 +221,37 @@ Term Mapper::caseStatement(const Statement &statement, Term an, size_t scope,
       throw std::runtime_error("empty case labels");
     auto head = labels.front();
     labels.erase(labels.begin());
-    arms.push_back(
-        {g.expressions.front()->sourceRange.start().offset(),
-         c("CACons", {node(g.expressions.front()->sourceRange),
-                      ne(head, labels), stmt(*g.stmt, scope, depth + 1)})});
+    arms.push_back(c("CACons", {node(g.expressions.front()->sourceRange),
+                                ne(head, labels),
+                                stmt(*g.stmt, scope, depth + 1)}));
   }
   if (v.defaultCase) {
     if (!s.syntax || s.syntax->kind != syntax::SyntaxKind::CaseStatement)
       throw std::runtime_error("case default syntax missing");
     const syntax::DefaultCaseItemSyntax *def = nullptr;
-    for (auto *item : s.syntax->as<syntax::CaseStatementSyntax>().items)
+    size_t defaultPos = 0, seenItems = 0;
+    for (auto *item : s.syntax->as<syntax::CaseStatementSyntax>().items) {
       if (item->kind == syntax::SyntaxKind::DefaultCaseItem) {
         if (def)
           throw std::runtime_error("duplicate default");
         def = &item->as<syntax::DefaultCaseItemSyntax>();
+        defaultPos = seenItems;
+      } else if (item->kind == syntax::SyntaxKind::StandardCaseItem) {
+        ++seenItems;
       }
+    }
     if (!def)
       throw std::runtime_error("default source mapping");
-    arms.push_back({def->sourceRange().start().offset(),
-                    c("CADefault", {node(def->sourceRange()),
-                                    stmt(*v.defaultCase, scope, depth + 1)})});
+    if (seenItems != arms.size())
+      throw std::runtime_error("case item count mismatch");
+    arms.insert(arms.begin() + defaultPos,
+                c("CADefault", {node(def->sourceRange()),
+                                stmt(*v.defaultCase, scope, depth + 1)}));
   }
-  std::stable_sort(arms.begin(), arms.end(),
-                   [](auto &a, auto &b) { return a.offset < b.offset; });
   Term seq = c("CANil");
   for (auto i = arms.rbegin(); i != arms.rend(); ++i) {
-    i->term.args.push_back(seq);
-    seq = i->term;
+    i->args.push_back(std::move(seq));
+    seq = std::move(*i);
   }
   return c("SCase",
            {an,
@@ -275,7 +275,7 @@ Term Mapper::loopStatement(const Statement &s, Term an, size_t parent,
   auto sequence = [](std::vector<Term> xs) {
     Term result = c("SNil");
     for (auto i = xs.rbegin(); i != xs.rend(); ++i)
-      result = c("SCons", {*i, result});
+      result = c("SCons", {std::move(*i), std::move(result)});
     return result;
   };
   auto effect = [&](const Expression &e) {

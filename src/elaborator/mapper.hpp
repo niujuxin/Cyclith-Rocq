@@ -6,6 +6,9 @@
 #include <map>
 #include <set>
 
+namespace slang {
+class SourceManager;
+} // namespace slang
 namespace slang::ast {
 class ConversionExpression;
 class VariableSymbol;
@@ -15,6 +18,8 @@ class SubroutineSymbol;
 namespace cyclith {
 using namespace slang;
 using namespace slang::ast;
+SourceLocation resolveToSource(const SourceManager &sm, SourceLocation loc);
+void rejectSlangV91DescendingIndexedPattern(const Expression *e);
 struct Mapper {
   // Elaboration owners must outlive this session; IDs allocate in traversal order.
 
@@ -31,7 +36,7 @@ struct Mapper {
   bool occurrenceContext = false;
   Term currentOwner = c("InstanceOwner", {id("InstId", 0)});
   std::map<const Symbol *, size_t> fieldIds, functionIds, packageIds;
-  std::map<const Symbol *, size_t> sharedSymbols;
+  std::map<const Symbol *, size_t> sharedSymbols, sharedFields;
   std::map<const Scope *, std::pair<Term, size_t>> globalContexts;
   std::vector<Term> fieldsTable, functions, packages;
   void globals();
@@ -44,6 +49,9 @@ struct Mapper {
   std::vector<Term> instances;
   std::map<const Symbol *, Term> definitionIds;
   std::vector<std::map<const Symbol *, size_t>> instanceSymbols;
+  std::vector<std::map<const Type *, size_t>> instanceTypes;
+  std::vector<std::map<const Symbol *, size_t>> instanceFields;
+  std::vector<size_t> instanceScopes;
   std::vector<Term> configValues, childIds, generatedIds;
   size_t instance(const InstanceSymbol &, Term parent);
   void members(const Scope &);
@@ -93,6 +101,7 @@ struct Mapper {
   void declarationInit(const VariableSymbol &v);
   void events(const TimingControl &t, std::vector<Term> &out,
               unsigned depth = 0);
+  bool isStaticNoOpInitial(const Statement &s, unsigned depth = 0);
   void process(const ProceduralBlockSymbol &p);
 };
 } // namespace cyclith

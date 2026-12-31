@@ -1,6 +1,7 @@
 #pragma once
 #include "slang/syntax/SyntaxVisitor.h"
 #include "slang/parsing/Lexer.h"
+#include <set>
 #include <stdexcept>
 #include <string_view>
 
@@ -77,9 +78,12 @@ inline void reviewDirectives(slang::SourceBuffer buffer, slang::SourceManager& s
     throw std::runtime_error("source lexical diagnostics");
 }
 
-// Syntax, not the elaborated AST: inactive generate branches, unused modules
-// and uncalled functions must receive exactly the same profile review.
+// Syntax, not the elaborated AST: inactive generate branches and uncalled
+// functions in --top-reachable modules must receive the same profile review,
+// while unreachable sibling modules in multi-module files are skipped.
 struct SourceReview : slang::syntax::SyntaxVisitor<SourceReview> {
+  const std::set<const slang::syntax::SyntaxNode*>* reachableModules = nullptr;
+
   void visitToken(slang::parsing::Token token) {
     // Keyword token kinds also cover prototypes / port forms that share node
     // classes with admitted constructs. Strings and escaped identifiers do not
@@ -122,6 +126,19 @@ struct SourceReview : slang::syntax::SyntaxVisitor<SourceReview> {
     this->visitDefault(node);
   }
 
+  void handle(const slang::syntax::ModuleDeclarationSyntax& node) {
+    using K = slang::syntax::SyntaxKind;
+    // InterfaceDeclaration and ProgramDeclaration share ModuleDeclarationSyntax.
+    if (node.kind == K::InterfaceDeclaration ||
+        node.kind == K::ProgramDeclaration)
+      throw std::runtime_error("source form outside restricted profile: " +
+                               std::string(slang::syntax::toString(node.kind)));
+    if (node.kind == K::ModuleDeclaration && reachableModules &&
+        !reachableModules->count(&node))
+      return;
+    this->visitDefault(node);
+  }
+
   void handle(const slang::syntax::AttributeSpecSyntax& node) {
     auto name = node.name.valueText();
     if (node.value || (name != "full_case" && name != "parallel_case"))
@@ -133,6 +150,59 @@ struct SourceReview : slang::syntax::SyntaxVisitor<SourceReview> {
   void handle(const slang::syntax::CaseStatementSyntax& node) {
     if (node.caseKeyword.kind == slang::parsing::TokenKind::CaseXKeyword)
       throw std::runtime_error("source form outside restricted profile: casex");
+    this->visitDefault(node);
+  }
+
+  unsigned constHeaderDepth = 0;
+
+  void checkConstHeader(const slang::syntax::SyntaxNode* node) {
+    if (!node)
+      return;
+    ++constHeaderDepth;
+    node->visit(*this);
+    --constHeaderDepth;
+  }
+
+  void handle(const slang::syntax::IfGenerateSyntax& node) {
+    checkConstHeader(node.condition);
+    this->visitDefault(node);
+  }
+
+  void handle(const slang::syntax::LoopGenerateSyntax& node) {
+    checkConstHeader(node.initialExpr);
+    checkConstHeader(node.stopExpr);
+    checkConstHeader(node.iterationExpr);
+    this->visitDefault(node);
+  }
+
+  void handle(const slang::syntax::CaseGenerateSyntax& node) {
+    checkConstHeader(node.condition);
+    for (auto* item : node.items) {
+      if (item->kind == slang::syntax::SyntaxKind::StandardCaseItem)
+        checkConstHeader(&item->as<slang::syntax::StandardCaseItemSyntax>().expressions);
+    }
+    this->visitDefault(node);
+  }
+
+  void handle(const slang::syntax::VariableDimensionSyntax& node) {
+    ++constHeaderDepth;
+    this->visitDefault(node);
+    --constHeaderDepth;
+  }
+
+  void handle(const slang::syntax::StructuredAssignmentPatternSyntax& node) {
+    if (constHeaderDepth > 0) {
+      using K = slang::syntax::SyntaxKind;
+      for (auto* item : node.items) {
+        auto k = item->key->kind;
+        if (k != K::DefaultPatternKeyExpression &&
+            k != K::IdentifierName &&
+            !slang::syntax::DataTypeSyntax::isKind(k))
+          throw std::runtime_error(
+              "indexed assignment pattern unsupported in generate header or "
+              "dimension (slang v9.1 bug)");
+      }
+    }
     this->visitDefault(node);
   }
 };

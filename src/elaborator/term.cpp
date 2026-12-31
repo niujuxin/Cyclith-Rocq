@@ -18,11 +18,11 @@ Term pos(uint64_t n) {
 Term str(std::string_view s) { return {"@string", std::string(s), {}}; }
 Term boolean(bool b) { return c(b ? "true" : "false"); }
 Term list(std::vector<Term> xs) { return c("@list", std::move(xs)); }
-Term pair(Term a, Term b) { return c("@pair", {a, b}); }
-Term some(Term a) { return c("Some", {a}); }
+Term pair(Term a, Term b) { return c("@pair", {std::move(a), std::move(b)}); }
+Term some(Term a) { return c("Some", {std::move(a)}); }
 Term none() { return c("None"); }
 Term ne(Term head, std::vector<Term> tail) {
-  return c("Build_NonEmpty", {head, list(tail)});
+  return c("Build_NonEmpty", {std::move(head), list(std::move(tail))});
 }
 Term id(std::string tag, uint64_t n) { return c(std::move(tag), {num(n)}); }
 static void require(bool condition, const std::string &message) {

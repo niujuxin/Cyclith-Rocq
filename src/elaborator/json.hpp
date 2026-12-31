@@ -1,5 +1,4 @@
 #pragma once
-#include "slang/text/Json.h"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -17,11 +16,32 @@ class JsonWriter {
     }
   }
   void quoted(std::string_view value) {
-    slang::JsonWriter writer;
-    writer.writeValue(value);
-    text += writer.view();
+    static constexpr char hex[] = "0123456789abcdef";
+    text.push_back('"');
+    for (unsigned char ch : value) {
+      switch (ch) {
+      case '"': text += "\\\""; break;
+      case '\\': text += "\\\\"; break;
+      case '\b': text += "\\b"; break;
+      case '\f': text += "\\f"; break;
+      case '\n': text += "\\n"; break;
+      case '\r': text += "\\r"; break;
+      case '\t': text += "\\t"; break;
+      default:
+        if (ch < 0x20) {
+          text += "\\u00";
+          text.push_back(hex[ch >> 4]);
+          text.push_back(hex[ch & 0x0f]);
+        } else {
+          text.push_back(static_cast<char>(ch));
+        }
+        break;
+      }
+    }
+    text.push_back('"');
   }
 public:
+  JsonWriter() { text.reserve(65536); }
   void startObject() { prefix(); text += '{'; first.push_back(true); }
   void endObject() { text += '}'; first.pop_back(); }
   void startArray() { prefix(); text += '['; first.push_back(true); }

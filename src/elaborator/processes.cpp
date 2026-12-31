@@ -1,6 +1,8 @@
 #include "mapper.hpp"
+#include "slang/ast/EvalContext.h"
 #include "slang/ast/TimingControl.h"
 #include "slang/ast/expressions/MiscExpressions.h"
+#include "slang/ast/statements/ConditionalStatements.h"
 #include "slang/ast/statements/MiscStatements.h"
 #include "slang/ast/symbols/BlockSymbols.h"
 #include "slang/ast/symbols/VariableSymbols.h"
@@ -47,11 +49,52 @@ void Mapper::events(const TimingControl &t, std::vector<Term> &out,
                    origin(t.sourceRange, true)}));
 }
 
+bool Mapper::isStaticNoOpInitial(const Statement &s, unsigned depth) {
+  if (depth > 64)
+    return false;
+  switch (s.kind) {
+  case StatementKind::Empty:
+    return true;
+  case StatementKind::List: {
+    for (auto *child : s.as<StatementList>().list)
+      if (!isStaticNoOpInitial(*child, depth + 1))
+        return false;
+    return true;
+  }
+  case StatementKind::Block: {
+    auto &b = s.as<BlockStatement>();
+    return b.blockKind == StatementBlockKind::Sequential &&
+           isStaticNoOpInitial(b.body, depth + 1);
+  }
+  case StatementKind::Conditional: {
+    auto &c = s.as<ConditionalStatement>();
+    if (c.check != UniquePriorityCheck::None || c.conditions.size() != 1 ||
+        c.conditions[0].pattern || !c.conditions[0].expr)
+      return false;
+    rejectSlangV91DescendingIndexedPattern(c.conditions[0].expr);
+    EvalContext ctx(ASTContext(*evaluationScope, LookupLocation::max));
+    auto v = c.conditions[0].expr->eval(ctx);
+    if (!ctx.getAllDiagnostics().empty() || !v.isInteger() ||
+        v.integer().hasUnknown())
+      return false;
+    if (v.isTrue())
+      return isStaticNoOpInitial(c.ifTrue, depth + 1);
+    if (v.isFalse())
+      return c.ifFalse ? isStaticNoOpInitial(*c.ifFalse, depth + 1) : true;
+    return false;
+  }
+  default:
+    return false;
+  }
+}
+
 void Mapper::process(const ProceduralBlockSymbol &p) {
   auto *body = &p.getBody();
   std::string key;
   Term trigger;
   if (p.procedureKind == ProceduralBlockKind::Initial) {
+    if (isStaticNoOpInitial(*body))
+      return;
     key = "InitialProcess";
     trigger = c("InitialTrigger");
   } else if (p.procedureKind == ProceduralBlockKind::AlwaysComb) {

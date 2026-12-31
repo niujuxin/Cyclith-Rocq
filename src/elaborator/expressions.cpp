@@ -18,7 +18,7 @@ namespace cyclith {
 Term Mapper::seq(const std::vector<Term> &xs) {
   Term r = c("ENil");
   for (auto i = xs.rbegin(); i != xs.rend(); ++i)
-    r = c("ECons", {*i, r});
+    r = c("ECons", {*i, std::move(r)});
   return r;
 }
 
@@ -51,6 +51,14 @@ Term Mapper::expr(const Expression &e, unsigned depth) {
     return constant(e, e.as<IntegerLiteral>().getValue(), an);
   case ExpressionKind::UnbasedUnsizedIntegerLiteral:
     return constant(e, e.as<UnbasedUnsizedIntegerLiteral>().getValue(), an);
+  case ExpressionKind::StringLiteral: {
+    if (!e.type->isIntegral())
+      throw std::runtime_error("unsupported non-integral string literal");
+    const auto &v = e.as<StringLiteral>().getIntValue();
+    if (!v.isInteger())
+      throw std::runtime_error("non-integer string literal value");
+    return constant(e, v.integer(), an);
+  }
   case ExpressionKind::Conversion: {
     auto &v = e.as<ConversionExpression>();
     std::string kind;
@@ -133,8 +141,16 @@ Term Mapper::expr(const Expression &e, unsigned depth) {
   }
   case ExpressionKind::Concatenation: {
     std::vector<Term> xs;
-    for (auto *p : e.as<ConcatenationExpression>().operands())
+    for (auto *p : e.as<ConcatenationExpression>().operands()) {
+      if (p->kind == ExpressionKind::Replication && p->type->isVoid()) {
+        if (count(p->as<ReplicationExpression>().count()) != 0)
+          throw std::runtime_error("void replication with non-zero count");
+        continue;
+      }
       xs.push_back(recurse(*p));
+    }
+    if (xs.empty())
+      throw std::runtime_error("empty concatenation");
     return c("EConcat", {an, seq(xs)});
   }
   case ExpressionKind::Replication: {
@@ -228,6 +244,7 @@ Term Mapper::aggregate(const Expression &e, Term ann) {
     pat = &p;
     copies = count(p.count());
   }
+  bool reverseGroup = false;
   if (t.kind == SymbolKind::PackedStructType)
     for (auto &f : t.as<PackedStructType>().membersOfType<FieldSymbol>())
       slots.push_back(c("PackedFieldSlot", {id("FldId", fieldIds.at(&f))}));
@@ -241,6 +258,11 @@ Term Mapper::aggregate(const Expression &e, Term ann) {
     for (int64_t i = 0; i < r.width(); ++i)
       slots.push_back(c("ArrayElementSlot",
                         {z(int64_t(r.left) + (r.isLittleEndian() ? -i : i))}));
+    // Slang v9.1 StructuredAssignmentPatternExpression::forFixedArray fills
+    // elements() in ascending (lower..upper) order even for descending ranges.
+    if (e.kind == ExpressionKind::StructuredAssignmentPattern &&
+        r.isLittleEndian())
+      reverseGroup = true;
   } else
     throw std::runtime_error("unsupported pattern type");
   // Slang exposes the repeated group once. Placement and execution require
@@ -248,9 +270,15 @@ Term Mapper::aggregate(const Expression &e, Term ann) {
   auto group = pat->elements();
   if (group.empty() || copies > slots.size() || group.size() * copies != slots.size())
     throw std::runtime_error("pattern placement cardinality " + form);
-  for (uint64_t i = 0; i < copies; ++i)
-    for (auto *x : group)
-      values.push_back(expr(*x));
+  for (uint64_t i = 0; i < copies; ++i) {
+    if (reverseGroup) {
+      for (auto it = group.rbegin(); it != group.rend(); ++it)
+        values.push_back(expr(**it));
+    } else {
+      for (auto *x : group)
+        values.push_back(expr(*x));
+    }
+  }
   auto placement = c("Build_AggregatePlacement", {ty, list(slots)});
   return c("EAggregate", {ann, c(form), placement, seq(values)});
 }

@@ -5,6 +5,7 @@
 #include "slang/ast/symbols/ParameterSymbols.h"
 #include "slang/ast/symbols/SubroutineSymbols.h"
 #include "slang/ast/types/AllTypes.h"
+#include "slang/text/SourceManager.h"
 #include <algorithm>
 #include <stdexcept>
 namespace cyclith {
@@ -12,6 +13,7 @@ void Mapper::enumValue(const Symbol &s) {
   if (symbolIds.count(&s))
     return;
   auto &v = s.as<EnumValueSymbol>();
+  rejectSlangV91DescendingIndexedPattern(v.getInitializer());
   auto n = symbols.size();
   symbolIds[&s] = n;
   symbols.push_back(c("pending"));
@@ -29,15 +31,38 @@ void Mapper::enumValue(const Symbol &s) {
   scopes[currentScope].args[1].args[4].args.push_back(id("SymId", n));
 }
 void Mapper::globals() {
+  auto &sm = *compilation.getSourceManager();
   auto ps = compilation.getPackages();
-  ps.erase(std::remove_if(
-               ps.begin(), ps.end(),
-               [&](auto *p) { return !files.count(p->location.buffer()); }),
+  ps.erase(std::remove_if(ps.begin(), ps.end(),
+                          [&](auto *p) {
+                            auto loc = resolveToSource(sm, p->location);
+                            return !loc.valid() || !files.count(loc.buffer());
+                          }),
            ps.end());
+  auto packageOrderKey = [&](const PackageSymbol *p) {
+    std::vector<SourceLocation> chain;
+    auto loc = p->location;
+    while (loc.valid()) {
+      loc = sm.getFullyExpandedLoc(loc);
+      chain.push_back(loc);
+      auto inc = sm.getIncludedFrom(loc.buffer());
+      if (!inc.valid())
+        break;
+      loc = inc;
+    }
+    std::reverse(chain.begin(), chain.end());
+    std::vector<uint64_t> key;
+    if (!chain.empty()) {
+      key.push_back(files.at(chain.front().buffer()).first);
+      for (auto l : chain)
+        key.push_back(l.offset());
+    }
+    key.push_back(p->location.offset());
+    return key;
+  };
   std::sort(ps.begin(), ps.end(), [&](auto *a, auto *b) {
-    auto fa = files.at(a->location.buffer()).first,
-         fb = files.at(b->location.buffer()).first;
-    return fa != fb ? fa < fb : a->location.offset() < b->location.offset();
+    auto ka = packageOrderKey(a), kb = packageOrderKey(b);
+    return ka != kb ? ka < kb : a->name < b->name;
   });
   for (auto *p : ps) {
     auto n = packages.size();
@@ -131,6 +156,7 @@ void Mapper::globals() {
     }
   sharedSymbols = symbolIds;
   sharedTypes = typeIds;
+  sharedFields = fieldIds;
 }
 Term Mapper::importDeclaration(const Symbol &s) {
   const PackageSymbol *p = nullptr;

@@ -8,6 +8,41 @@
 #include "slang/syntax/AllSyntax.h"
 #include <stdexcept>
 namespace cyclith {
+namespace {
+std::pair<Term, Term> buildOutputContext(Mapper &m, const Expression &e,
+                                         const Type &childType, size_t child) {
+  if (e.kind == ExpressionKind::EmptyArgument) {
+    if (!e.type->isEquivalent(childType))
+      throw std::runtime_error("output hole type");
+    auto childTy = id("TyId", m.instanceTypes.at(child).at(&childType));
+    return {c("ChildResult", {childTy}), childTy};
+  }
+  if (e.kind == ExpressionKind::Conversion) {
+    auto &v = e.as<ConversionExpression>();
+    auto [inner, innerTy] = buildOutputContext(m, v.operand(), childType, child);
+    std::string k;
+    switch (v.conversionKind) {
+    case ConversionKind::Implicit:
+      k = "CImplicit";
+      break;
+    case ConversionKind::Propagated:
+      k = "CPropagated";
+      break;
+    case ConversionKind::Explicit:
+      k = "CExplicit";
+      break;
+    default:
+      throw std::runtime_error("compound conversion");
+    }
+    auto toTy = m.type(*v.type);
+    auto org = m.origin(v.sourceRange, false);
+    auto conv = c("Build_Conversion", {innerTy, toTy, c(k), org});
+    return {c("OutputConvert", {conv, inner}), toTy};
+  }
+  throw std::runtime_error("unsupported output conversion spine");
+}
+} // namespace
+
 Term Mapper::outputContext(const Expression &e, const Type &childType) {
   if (e.kind == ExpressionKind::EmptyArgument) {
     if (!e.type->isEquivalent(childType))
@@ -75,26 +110,43 @@ void Mapper::connections(const InstanceSymbol &native, size_t child) {
     } else if (port.direction == ArgumentDirection::In) {
       if (e == port.getInitializer()) {
         auto parentSymbols = symbolIds;
+        auto parentTypes = typeIds;
+        auto parentFields = fieldIds;
         auto parentInstance = currentInstance;
+        auto parentOwner = currentOwner;
+        auto parentScope = currentScope;
         auto parentEval = evaluationScope;
         symbolIds = instanceSymbols.at(child);
+        typeIds = instanceTypes.at(child);
+        fieldIds = instanceFields.at(child);
         currentInstance = child;
+        currentOwner = c("InstanceOwner", {id("InstId", child)});
+        currentScope = instanceScopes.at(child);
         evaluationScope = &native.body;
         auto value = expr(*e);
+        instanceSymbols[child] = symbolIds;
+        instanceTypes[child] = typeIds;
+        instanceFields[child] = fieldIds;
         binding = c("InputDefault", {value});
         symbolIds = std::move(parentSymbols);
+        typeIds = std::move(parentTypes);
+        fieldIds = std::move(parentFields);
         currentInstance = parentInstance;
+        currentOwner = std::move(parentOwner);
+        currentScope = parentScope;
         evaluationScope = parentEval;
       } else
         binding = c("InputValue", {expr(*e)});
     } else {
       if (e->kind == ExpressionKind::Assignment) {
         auto &a = e->as<AssignmentExpression>();
-        binding = c("OutputValue", {target(a.left()),
-                                    outputContext(a.right(), port.getType())});
-      } else
         binding = c("OutputValue",
-                    {target(*e), c("ChildResult", {type(port.getType())})});
+                    {target(a.left()),
+                     buildOutputContext(*this, a.right(), port.getType(), child).first});
+      } else {
+        auto childTy = id("TyId", instanceTypes.at(child).at(&port.getType()));
+        binding = c("OutputValue", {target(*e), c("ChildResult", {childTy})});
+      }
     }
     auto an = node(range);
     assocs.push_back(c("Build_PortAssociation", {pid, c(form), binding, an}));

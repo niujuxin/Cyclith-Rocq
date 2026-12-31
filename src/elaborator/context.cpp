@@ -18,8 +18,7 @@ void Mapper::budget() {
     throw std::runtime_error("resource: constructor/node limit");
 }
 
-static SourceLocation resolveToSource(const SourceManager &sm,
-                                      SourceLocation loc) {
+SourceLocation resolveToSource(const SourceManager &sm, SourceLocation loc) {
   while (loc.valid()) {
     loc = sm.getFullyExpandedLoc(loc);
     auto inc = sm.getIncludedFrom(loc.buffer());
