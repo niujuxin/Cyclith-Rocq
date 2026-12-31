@@ -457,6 +457,7 @@ def _worker(args_tuple: tuple[dict[str, Any], str, str, str, str]) -> dict[str, 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Run Verilator differential simulation for benchmarks/manifest.json.")
     ap.add_argument("--timing", choices=("pre-edge", "post-edge", "post-posedge-hold"), default="pre-edge")
+    ap.add_argument("--suite", choices=("all", "complete_designs", "misc"), default="all")
     ap.add_argument("--only", help="Comma-separated module IDs")
     ap.add_argument("--jobs", type=int, default=min(10, os.cpu_count() or 4))
     ap.add_argument("--stim-dir", type=pathlib.Path, default=STIMULI_DIR)
@@ -464,7 +465,9 @@ def main() -> None:
     ap.add_argument("--trace-dir", type=pathlib.Path, default=TRACES_DIR)
     args = ap.parse_args()
 
-    manifest = json.loads(MANIFEST_PATH.read_text())["benchmarks"]
+    manifest = [e for e in json.loads(MANIFEST_PATH.read_text())["benchmarks"] if e.get("expected_pass", True)]
+    if args.suite != "all":
+        manifest = [e for e in manifest if e.get("suite", "misc") == args.suite]
     if args.only:
         want = {x.strip() for x in args.only.split(",") if x.strip()}
         manifest = [e for e in manifest if e["id"] in want]

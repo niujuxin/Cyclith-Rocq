@@ -422,11 +422,14 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Generate deterministic stimuli for benchmarks/diffsim.")
     ap.add_argument("--cycles", type=int, default=100, help="Number of cycles per module (default: 100)")
     ap.add_argument("--seed", type=int, default=20261230, help="Base RNG seed")
+    ap.add_argument("--suite", choices=("all", "complete_designs", "misc"), default="all")
     ap.add_argument("--only", help="Comma-separated module IDs")
     ap.add_argument("--out-dir", type=pathlib.Path, default=STIMULI_DIR)
     args = ap.parse_args()
 
-    manifest = json.loads(MANIFEST_PATH.read_text())["benchmarks"]
+    manifest = [e for e in json.loads(MANIFEST_PATH.read_text())["benchmarks"] if e.get("expected_pass", True)]
+    if args.suite != "all":
+        manifest = [e for e in manifest if e.get("suite", "misc") == args.suite]
     if args.only:
         want = {x.strip() for x in args.only.split(",") if x.strip()}
         manifest = [e for e in manifest if e["id"] in want]

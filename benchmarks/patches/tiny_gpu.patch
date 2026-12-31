@@ -1,0 +1,111 @@
+diff -ruN tiny_gpu/controller.sv tiny_gpu_fixed/controller.sv
+--- tiny_gpu/controller.sv	2026-12-31 10:21:31.687793521 +0800
++++ tiny_gpu_fixed/controller.sv	2026-12-31 10:21:31.687793521 +0800
+@@ -49,19 +49,21 @@
+     always @(posedge clk) begin
+         if (reset) begin 
+             mem_read_valid <= 0;
+-            mem_read_address <= 0;
+-
+             mem_write_valid <= 0;
+-            mem_write_address <= 0;
+-            mem_write_data <= 0;
++            for (int k = 0; k < NUM_CHANNELS; k = k + 1) begin
++                mem_read_address[k] <= 0;
++                mem_write_address[k] <= 0;
++                mem_write_data[k] <= 0;
++                current_consumer[k] <= 0;
++                controller_state[k] <= 0;
++            end
+ 
+             consumer_read_ready <= 0;
+-            consumer_read_data <= 0;
++            for (int k = 0; k < NUM_CONSUMERS; k = k + 1) begin
++                consumer_read_data[k] <= 0;
++            end
+             consumer_write_ready <= 0;
+ 
+-            current_consumer <= 0;
+-            controller_state <= 0;
+-
+             channel_serving_consumer = 0;
+         end else begin 
+             // For each channel, we handle processing concurrently
+diff -ruN tiny_gpu/core.sv tiny_gpu_fixed/core.sv
+--- tiny_gpu/core.sv	2026-12-31 10:21:31.687793521 +0800
++++ tiny_gpu_fixed/core.sv	2026-12-31 12:20:03.259554781 +0800
+@@ -112,7 +112,7 @@
+ 
+     // Scheduler
+     scheduler #(
+-        .THREADS_PER_BLOCK(THREADS_PER_BLOCK),
++        .THREADS_PER_BLOCK(THREADS_PER_BLOCK)
+     ) scheduler_instance (
+         .clk(clk),
+         .reset(reset),
+@@ -171,7 +171,7 @@
+             registers #(
+                 .THREADS_PER_BLOCK(THREADS_PER_BLOCK),
+                 .THREAD_ID(i),
+-                .DATA_BITS(DATA_MEM_DATA_BITS),
++                .DATA_BITS(DATA_MEM_DATA_BITS)
+             ) register_instance (
+                 .clk(clk),
+                 .reset(reset),
+diff -ruN tiny_gpu/dcr.sv tiny_gpu_fixed/dcr.sv
+--- tiny_gpu/dcr.sv	2026-12-31 10:21:31.688793529 +0800
++++ tiny_gpu_fixed/dcr.sv	2026-12-31 10:21:31.688793529 +0800
+@@ -10,7 +10,7 @@
+ 
+     input wire device_control_write_enable,
+     input wire [7:0] device_control_data,
+-    output wire [7:0] thread_count,
++    output wire [7:0] thread_count
+ );
+     // Store device control data in dedicated register
+     reg [7:0] device_conrol_register;
+diff -ruN tiny_gpu/fetcher.sv tiny_gpu_fixed/fetcher.sv
+--- tiny_gpu/fetcher.sv	2026-12-31 10:21:31.688793529 +0800
++++ tiny_gpu_fixed/fetcher.sv	2026-12-31 10:21:31.689793537 +0800
+@@ -23,7 +23,7 @@
+ 
+     // Fetcher Output
+     output reg [2:0] fetcher_state,
+-    output reg [PROGRAM_MEM_DATA_BITS-1:0] instruction,
++    output reg [PROGRAM_MEM_DATA_BITS-1:0] instruction
+ );
+     localparam IDLE = 3'b000, 
+         FETCHING = 3'b001, 
+diff -ruN tiny_gpu/gpu.sv tiny_gpu_fixed/gpu.sv
+--- tiny_gpu/gpu.sv	2026-12-31 10:21:31.689793537 +0800
++++ tiny_gpu_fixed/gpu.sv	2026-12-31 12:20:03.259554781 +0800
+@@ -130,7 +130,7 @@
+         .mem_read_valid(program_mem_read_valid),
+         .mem_read_address(program_mem_read_address),
+         .mem_read_ready(program_mem_read_ready),
+-        .mem_read_data(program_mem_read_data),
++        .mem_read_data(program_mem_read_data)
+     );
+ 
+     // Dispatcher
+@@ -189,7 +189,7 @@
+                 .DATA_MEM_DATA_BITS(DATA_MEM_DATA_BITS),
+                 .PROGRAM_MEM_ADDR_BITS(PROGRAM_MEM_ADDR_BITS),
+                 .PROGRAM_MEM_DATA_BITS(PROGRAM_MEM_DATA_BITS),
+-                .THREADS_PER_BLOCK(THREADS_PER_BLOCK),
++                .THREADS_PER_BLOCK(THREADS_PER_BLOCK)
+             ) core_instance (
+                 .clk(clk),
+                 .reset(core_reset[i]),
+diff -ruN tiny_gpu/scheduler.sv tiny_gpu_fixed/scheduler.sv
+--- tiny_gpu/scheduler.sv	2026-12-31 10:21:31.690793544 +0800
++++ tiny_gpu_fixed/scheduler.sv	2026-12-31 10:21:31.690793544 +0800
+@@ -14,7 +14,7 @@
+ // > Technically, different instructions can branch to different PCs, requiring "branch divergence." In
+ //   this minimal implementation, we assume no branch divergence (naive approach for simplicity)
+ module scheduler #(
+-    parameter THREADS_PER_BLOCK = 4,
++    parameter THREADS_PER_BLOCK = 4
+ ) (
+     input wire clk,
+     input wire reset,

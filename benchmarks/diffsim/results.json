@@ -1,23 +1,27 @@
 {
   "summary": {
-    "modules_total": 40,
+    "modules_total": 66,
     "verdicts": {
-      "PASS": 40
+      "PASS": 60,
+      "PASS_FAIL_CLOSED_X": 4,
+      "PASS_FAIL_CLOSED_UNDRIVEN": 2
     },
-    "total_cycles": 4000,
-    "done_cycles": 4000,
-    "non_done_cycles": 0,
-    "clean_done_cycles": 4000,
-    "clean_done_matched": 4000,
+    "total_cycles": 6600,
+    "done_cycles": 6112,
+    "non_done_cycles": 488,
+    "clean_done_cycles": 6000,
+    "clean_done_matched": 6000,
     "clean_done_mismatches": 0,
-    "total_port_checks": 26600,
-    "total_bit_checks": 274800,
-    "total_output_ports": 266,
-    "active_output_ports": 228
+    "total_port_checks": 40000,
+    "total_bit_checks": 410200,
+    "total_output_ports": 431,
+    "active_output_ports": 342
   },
   "modules": [
     {
       "id": "tg_alu",
+      "suite": "complete_designs",
+      "variant": "raw",
       "top": "alu",
       "repo": "adam-maj/tiny-gpu",
       "category": "GPU Arithmetic",
@@ -26,14 +30,16 @@
       "polarity": "rising",
       "reset": "reset",
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 7,
       "num_output_ports": 1,
       "output_bits_per_cycle": 8,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.554,
-      "rocq_eval_s": 0.694,
+      "rocq_vo_compile_s": 0.52,
+      "rocq_eval_s": 0.535,
       "seed": 940209084,
       "result_status_counts": {
         "Done": 100
@@ -63,6 +69,8 @@
     },
     {
       "id": "tg_decoder",
+      "suite": "complete_designs",
+      "variant": "raw",
       "top": "decoder",
       "repo": "adam-maj/tiny-gpu",
       "category": "GPU Control",
@@ -71,14 +79,16 @@
       "polarity": "rising",
       "reset": "reset",
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 3,
       "num_output_ports": 14,
       "output_bits_per_cycle": 34,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.838,
-      "rocq_eval_s": 1.082,
+      "rocq_vo_compile_s": 0.766,
+      "rocq_eval_s": 0.664,
       "seed": 3662780708,
       "result_status_counts": {
         "Done": 100
@@ -108,6 +118,8 @@
     },
     {
       "id": "tg_lsu",
+      "suite": "complete_designs",
+      "variant": "raw",
       "top": "lsu",
       "repo": "adam-maj/tiny-gpu",
       "category": "GPU Memory/FSM",
@@ -116,14 +128,16 @@
       "polarity": "rising",
       "reset": "reset",
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 10,
       "num_output_ports": 7,
       "output_bits_per_cycle": 36,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.692,
-      "rocq_eval_s": 0.973,
+      "rocq_vo_compile_s": 0.633,
+      "rocq_eval_s": 0.612,
       "seed": 4253609585,
       "result_status_counts": {
         "Done": 100
@@ -153,6 +167,8 @@
     },
     {
       "id": "tg_registers",
+      "suite": "complete_designs",
+      "variant": "raw",
       "top": "registers",
       "repo": "adam-maj/tiny-gpu",
       "category": "GPU Register File",
@@ -161,14 +177,16 @@
       "polarity": "rising",
       "reset": "reset",
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 12,
       "num_output_ports": 2,
       "output_bits_per_cycle": 16,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.712,
-      "rocq_eval_s": 1.425,
+      "rocq_vo_compile_s": 0.656,
+      "rocq_eval_s": 0.96,
       "seed": 2346646892,
       "result_status_counts": {
         "Done": 100
@@ -197,249 +215,77 @@
       "non_done_mismatch_samples": []
     },
     {
-      "id": "p32_core",
-      "top": "picorv32",
-      "repo": "YosysHQ/picorv32",
-      "category": "Full RV32IM CPU",
+      "id": "tg_pc",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "pc",
+      "repo": "adam-maj/tiny-gpu",
+      "category": "GPU Core",
       "sequential": true,
       "clock": "clk",
       "polarity": "rising",
-      "reset": "resetn",
-      "reset_neg": true,
-      "num_input_ports": 8,
-      "num_output_ports": 18,
-      "output_bits_per_cycle": 307,
-      "simulator": "verilator",
-      "rtl_timing": "pre-edge",
-      "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 11.791,
-      "rocq_eval_s": 25.959,
-      "seed": 3908336823,
-      "result_status_counts": {
-        "Done": 100
-      },
-      "verdict": "PASS",
-      "total_cycles": 100,
-      "done_cycles": 100,
-      "non_done_cycles": 0,
-      "done_rate": 1.0,
-      "first_non_done_cycle": null,
-      "clean_done_cycles": 100,
-      "clean_done_matched": 100,
-      "clean_done_mismatches": 0,
-      "post_non_done_cycles": 0,
-      "post_non_done_matched": 0,
-      "post_non_done_mismatches": 0,
-      "non_done_matched": 0,
-      "non_done_mismatches": 0,
-      "total_port_checks": 1800,
-      "total_bit_checks": 30700,
-      "nonzero_output_cycles": 100,
-      "unique_output_vectors": 88,
-      "ports_with_activity": 13,
-      "clean_mismatch_samples": [],
-      "post_non_done_mismatch_samples": [],
-      "non_done_mismatch_samples": []
-    },
-    {
-      "id": "p32_pcpi_div",
-      "top": "picorv32_pcpi_div",
-      "repo": "YosysHQ/picorv32",
-      "category": "CPU Divider",
-      "sequential": true,
-      "clock": "clk",
-      "polarity": "rising",
-      "reset": "resetn",
-      "reset_neg": true,
-      "num_input_ports": 5,
-      "num_output_ports": 4,
-      "output_bits_per_cycle": 35,
-      "simulator": "verilator",
-      "rtl_timing": "pre-edge",
-      "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.772,
-      "rocq_eval_s": 1.291,
-      "seed": 1982347440,
-      "result_status_counts": {
-        "Done": 100
-      },
-      "verdict": "PASS",
-      "total_cycles": 100,
-      "done_cycles": 100,
-      "non_done_cycles": 0,
-      "done_rate": 1.0,
-      "first_non_done_cycle": null,
-      "clean_done_cycles": 100,
-      "clean_done_matched": 100,
-      "clean_done_mismatches": 0,
-      "post_non_done_cycles": 0,
-      "post_non_done_matched": 0,
-      "post_non_done_mismatches": 0,
-      "non_done_matched": 0,
-      "non_done_mismatches": 0,
-      "total_port_checks": 400,
-      "total_bit_checks": 3500,
-      "nonzero_output_cycles": 87,
-      "unique_output_vectors": 4,
-      "ports_with_activity": 4,
-      "clean_mismatch_samples": [],
-      "post_non_done_mismatch_samples": [],
-      "non_done_mismatch_samples": []
-    },
-    {
-      "id": "p32_pcpi_mul",
-      "top": "picorv32_pcpi_mul",
-      "repo": "YosysHQ/picorv32",
-      "category": "CPU Multiplier",
-      "sequential": true,
-      "clock": "clk",
-      "polarity": "rising",
-      "reset": "resetn",
-      "reset_neg": true,
-      "num_input_ports": 5,
-      "num_output_ports": 4,
-      "output_bits_per_cycle": 35,
-      "simulator": "verilator",
-      "rtl_timing": "pre-edge",
-      "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.939,
-      "rocq_eval_s": 6.455,
-      "seed": 1659676440,
-      "result_status_counts": {
-        "Done": 100
-      },
-      "verdict": "PASS",
-      "total_cycles": 100,
-      "done_cycles": 100,
-      "non_done_cycles": 0,
-      "done_rate": 1.0,
-      "first_non_done_cycle": null,
-      "clean_done_cycles": 100,
-      "clean_done_matched": 100,
-      "clean_done_mismatches": 0,
-      "post_non_done_cycles": 0,
-      "post_non_done_matched": 0,
-      "post_non_done_mismatches": 0,
-      "non_done_matched": 0,
-      "non_done_mismatches": 0,
-      "total_port_checks": 400,
-      "total_bit_checks": 3500,
-      "nonzero_output_cycles": 94,
-      "unique_output_vectors": 5,
-      "ports_with_activity": 4,
-      "clean_mismatch_samples": [],
-      "post_non_done_mismatch_samples": [],
-      "non_done_mismatch_samples": []
-    },
-    {
-      "id": "p32_pcpi_fast_mul",
-      "top": "picorv32_pcpi_fast_mul",
-      "repo": "YosysHQ/picorv32",
-      "category": "CPU Multiplier",
-      "sequential": true,
-      "clock": "clk",
-      "polarity": "rising",
-      "reset": "resetn",
-      "reset_neg": true,
-      "num_input_ports": 5,
-      "num_output_ports": 4,
-      "output_bits_per_cycle": 35,
-      "simulator": "verilator",
-      "rtl_timing": "pre-edge",
-      "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.77,
-      "rocq_eval_s": 2.029,
-      "seed": 2240776514,
-      "result_status_counts": {
-        "Done": 100
-      },
-      "verdict": "PASS",
-      "total_cycles": 100,
-      "done_cycles": 100,
-      "non_done_cycles": 0,
-      "done_rate": 1.0,
-      "first_non_done_cycle": null,
-      "clean_done_cycles": 100,
-      "clean_done_matched": 100,
-      "clean_done_mismatches": 0,
-      "post_non_done_cycles": 0,
-      "post_non_done_matched": 0,
-      "post_non_done_mismatches": 0,
-      "non_done_matched": 0,
-      "non_done_mismatches": 0,
-      "total_port_checks": 400,
-      "total_bit_checks": 3500,
-      "nonzero_output_cycles": 93,
-      "unique_output_vectors": 39,
-      "ports_with_activity": 3,
-      "clean_mismatch_samples": [],
-      "post_non_done_mismatch_samples": [],
-      "non_done_mismatch_samples": []
-    },
-    {
-      "id": "p32_axi_adapter",
-      "top": "picorv32_axi_adapter",
-      "repo": "YosysHQ/picorv32",
-      "category": "Bus Adapter",
-      "sequential": true,
-      "clock": "clk",
-      "polarity": "rising",
-      "reset": "resetn",
-      "reset_neg": true,
-      "num_input_ports": 12,
-      "num_output_ports": 13,
-      "output_bits_per_cycle": 144,
-      "simulator": "verilator",
-      "rtl_timing": "pre-edge",
-      "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.796,
-      "rocq_eval_s": 1.42,
-      "seed": 2725637456,
-      "result_status_counts": {
-        "Done": 100
-      },
-      "verdict": "PASS",
-      "total_cycles": 100,
-      "done_cycles": 100,
-      "non_done_cycles": 0,
-      "done_rate": 1.0,
-      "first_non_done_cycle": null,
-      "clean_done_cycles": 100,
-      "clean_done_matched": 100,
-      "clean_done_mismatches": 0,
-      "post_non_done_cycles": 0,
-      "post_non_done_matched": 0,
-      "post_non_done_mismatches": 0,
-      "non_done_matched": 0,
-      "non_done_mismatches": 0,
-      "total_port_checks": 1300,
-      "total_bit_checks": 14400,
-      "nonzero_output_cycles": 98,
-      "unique_output_vectors": 99,
-      "ports_with_activity": 12,
-      "clean_mismatch_samples": [],
-      "post_non_done_mismatch_samples": [],
-      "non_done_mismatch_samples": []
-    },
-    {
-      "id": "ibex_alu",
-      "top": "ibex_alu",
-      "repo": "lowRISC/ibex",
-      "category": "CPU ALU",
-      "sequential": false,
-      "clock": null,
-      "polarity": null,
-      "reset": null,
+      "reset": "reset",
       "reset_neg": false,
-      "num_input_ports": 6,
-      "num_output_ports": 5,
-      "output_bits_per_cycle": 100,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 9,
+      "num_output_ports": 1,
+      "output_bits_per_cycle": 8,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 35.871,
-      "rocq_eval_s": 40.199,
-      "seed": 358431303,
+      "rocq_vo_compile_s": 0.547,
+      "rocq_eval_s": 0.566,
+      "seed": 4056971103,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 100,
+      "total_bit_checks": 800,
+      "nonzero_output_cycles": 85,
+      "unique_output_vectors": 13,
+      "ports_with_activity": 1,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "tg_dispatch",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "dispatch",
+      "repo": "adam-maj/tiny-gpu",
+      "category": "GPU Core",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "reset",
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 4,
+      "num_output_ports": 5,
+      "output_bits_per_cycle": 27,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.653,
+      "rocq_eval_s": 1.646,
+      "seed": 1504285038,
       "result_status_counts": {
         "Done": 100
       },
@@ -458,33 +304,37 @@
       "non_done_matched": 0,
       "non_done_mismatches": 0,
       "total_port_checks": 500,
-      "total_bit_checks": 10000,
-      "nonzero_output_cycles": 100,
-      "unique_output_vectors": 100,
-      "ports_with_activity": 5,
+      "total_bit_checks": 2700,
+      "nonzero_output_cycles": 99,
+      "unique_output_vectors": 40,
+      "ports_with_activity": 4,
       "clean_mismatch_samples": [],
       "post_non_done_mismatch_samples": [],
       "non_done_mismatch_samples": []
     },
     {
-      "id": "ibex_branch_predict",
-      "top": "ibex_branch_predict",
-      "repo": "lowRISC/ibex",
-      "category": "CPU Frontend",
-      "sequential": false,
-      "clock": null,
-      "polarity": null,
-      "reset": null,
+      "id": "tg_dcr__ieee_fixed",
+      "suite": "complete_designs",
+      "variant": "ieee_fixed",
+      "top": "dcr",
+      "repo": "adam-maj/tiny-gpu",
+      "category": "GPU Core",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "reset",
       "reset_neg": false,
-      "num_input_ports": 5,
-      "num_output_ports": 2,
-      "output_bits_per_cycle": 33,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 3,
+      "num_output_ports": 1,
+      "output_bits_per_cycle": 8,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 33.685,
-      "rocq_eval_s": 1.616,
-      "seed": 994774937,
+      "rocq_vo_compile_s": 0.446,
+      "rocq_eval_s": 0.482,
+      "seed": 694496149,
       "result_status_counts": {
         "Done": 100
       },
@@ -502,17 +352,117 @@
       "post_non_done_mismatches": 0,
       "non_done_matched": 0,
       "non_done_mismatches": 0,
-      "total_port_checks": 200,
-      "total_bit_checks": 3300,
-      "nonzero_output_cycles": 99,
+      "total_port_checks": 100,
+      "total_bit_checks": 800,
+      "nonzero_output_cycles": 80,
+      "unique_output_vectors": 45,
+      "ports_with_activity": 1,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "tg_fetcher__ieee_fixed",
+      "suite": "complete_designs",
+      "variant": "ieee_fixed",
+      "top": "fetcher",
+      "repo": "adam-maj/tiny-gpu",
+      "category": "GPU Core",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "reset",
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 5,
+      "num_output_ports": 4,
+      "output_bits_per_cycle": 28,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.528,
+      "rocq_eval_s": 0.538,
+      "seed": 1792566600,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 400,
+      "total_bit_checks": 2800,
+      "nonzero_output_cycles": 79,
+      "unique_output_vectors": 11,
+      "ports_with_activity": 4,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "serv_aligner",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "serv_aligner",
+      "repo": "olofk/serv",
+      "category": "Bit-Serial CPU",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst",
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 5,
+      "num_output_ports": 4,
+      "output_bits_per_cycle": 66,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.518,
+      "rocq_eval_s": 0.77,
+      "seed": 1901638593,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 400,
+      "total_bit_checks": 6600,
+      "nonzero_output_cycles": 98,
       "unique_output_vectors": 99,
-      "ports_with_activity": 2,
+      "ports_with_activity": 4,
       "clean_mismatch_samples": [],
       "post_non_done_mismatch_samples": [],
       "non_done_mismatch_samples": []
     },
     {
       "id": "serv_alu",
+      "suite": "complete_designs",
+      "variant": "raw",
       "top": "serv_alu",
       "repo": "olofk/serv",
       "category": "Bit-Serial CPU ALU",
@@ -521,14 +471,16 @@
       "polarity": "rising",
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 10,
       "num_output_ports": 2,
       "output_bits_per_cycle": 2,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.642,
-      "rocq_eval_s": 1.214,
+      "rocq_vo_compile_s": 0.551,
+      "rocq_eval_s": 0.909,
       "seed": 2623710568,
       "result_status_counts": {
         "Done": 100
@@ -558,6 +510,8 @@
     },
     {
       "id": "serv_bufreg",
+      "suite": "complete_designs",
+      "variant": "raw",
       "top": "serv_bufreg",
       "repo": "olofk/serv",
       "category": "Bit-Serial CPU Datapath",
@@ -566,14 +520,16 @@
       "polarity": "rising",
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 15,
       "num_output_ports": 4,
       "output_bits_per_cycle": 67,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.658,
-      "rocq_eval_s": 1.389,
+      "rocq_vo_compile_s": 0.595,
+      "rocq_eval_s": 0.928,
       "seed": 2904635208,
       "result_status_counts": {
         "Done": 100
@@ -602,7 +558,205 @@
       "non_done_mismatch_samples": []
     },
     {
+      "id": "serv_bufreg2",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "serv_bufreg2",
+      "repo": "olofk/serv",
+      "category": "Bit-Serial CPU",
+      "sequential": true,
+      "clock": "i_clk",
+      "polarity": "rising",
+      "reset": null,
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 13,
+      "num_output_ports": 4,
+      "output_bits_per_cycle": 35,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.63,
+      "rocq_eval_s": 1.004,
+      "seed": 3376481920,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 400,
+      "total_bit_checks": 3500,
+      "nonzero_output_cycles": 97,
+      "unique_output_vectors": 92,
+      "ports_with_activity": 4,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "serv_compdec",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "serv_compdec",
+      "repo": "olofk/serv",
+      "category": "Bit-Serial CPU",
+      "sequential": true,
+      "clock": "i_clk",
+      "polarity": "rising",
+      "reset": null,
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 2,
+      "num_output_ports": 2,
+      "output_bits_per_cycle": 33,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.938,
+      "rocq_eval_s": 0.696,
+      "seed": 1060813956,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 200,
+      "total_bit_checks": 3300,
+      "nonzero_output_cycles": 100,
+      "unique_output_vectors": 94,
+      "ports_with_activity": 2,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "serv_csr",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "serv_csr",
+      "repo": "olofk/serv",
+      "category": "Bit-Serial CPU",
+      "sequential": true,
+      "clock": "i_clk",
+      "polarity": "rising",
+      "reset": "i_rst",
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 24,
+      "num_output_ports": 3,
+      "output_bits_per_cycle": 3,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.79,
+      "rocq_eval_s": 0.988,
+      "seed": 3436767803,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 300,
+      "total_bit_checks": 300,
+      "nonzero_output_cycles": 71,
+      "unique_output_vectors": 5,
+      "ports_with_activity": 3,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "serv_ctrl",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "serv_ctrl",
+      "repo": "olofk/serv",
+      "category": "Bit-Serial CPU",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "i_rst",
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 15,
+      "num_output_ports": 3,
+      "output_bits_per_cycle": 34,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.619,
+      "rocq_eval_s": 1.226,
+      "seed": 2310059437,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 300,
+      "total_bit_checks": 3400,
+      "nonzero_output_cycles": 78,
+      "unique_output_vectors": 37,
+      "ports_with_activity": 3,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
       "id": "serv_decode",
+      "suite": "complete_designs",
+      "variant": "raw",
       "top": "serv_decode",
       "repo": "olofk/serv",
       "category": "Bit-Serial CPU Decoder",
@@ -611,14 +765,16 @@
       "polarity": "rising",
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 2,
       "num_output_ports": 44,
       "output_bits_per_cycle": 57,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 1.658,
-      "rocq_eval_s": 4.571,
+      "rocq_vo_compile_s": 1.444,
+      "rocq_eval_s": 4.025,
       "seed": 3484275627,
       "result_status_counts": {
         "Done": 100
@@ -648,6 +804,8 @@
     },
     {
       "id": "serv_immdec",
+      "suite": "complete_designs",
+      "variant": "raw",
       "top": "serv_immdec",
       "repo": "olofk/serv",
       "category": "Bit-Serial CPU Decoder",
@@ -656,14 +814,16 @@
       "polarity": "rising",
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 7,
       "num_output_ports": 5,
       "output_bits_per_cycle": 17,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.636,
-      "rocq_eval_s": 1.062,
+      "rocq_vo_compile_s": 0.586,
+      "rocq_eval_s": 0.641,
       "seed": 1605469970,
       "result_status_counts": {
         "Done": 100
@@ -692,24 +852,28 @@
       "non_done_mismatch_samples": []
     },
     {
-      "id": "tr_div",
-      "top": "div",
-      "repo": "liangkangnan/tinyriscv",
-      "category": "CPU Divider",
+      "id": "serv_mem_if",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "serv_mem_if",
+      "repo": "olofk/serv",
+      "category": "Bit-Serial CPU",
       "sequential": true,
-      "clock": "clk",
+      "clock": "i_clk",
       "polarity": "rising",
-      "reset": "rst",
-      "reset_neg": true,
-      "num_input_ports": 6,
-      "num_output_ports": 4,
-      "output_bits_per_cycle": 39,
+      "reset": null,
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 7,
+      "num_output_ports": 3,
+      "output_bits_per_cycle": 6,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.977,
-      "rocq_eval_s": 1.296,
-      "seed": 1925123162,
+      "rocq_vo_compile_s": 0.511,
+      "rocq_eval_s": 0.78,
+      "seed": 11616055,
       "result_status_counts": {
         "Done": 100
       },
@@ -727,34 +891,38 @@
       "post_non_done_mismatches": 0,
       "non_done_matched": 0,
       "non_done_mismatches": 0,
-      "total_port_checks": 400,
-      "total_bit_checks": 3900,
-      "nonzero_output_cycles": 77,
-      "unique_output_vectors": 31,
-      "ports_with_activity": 4,
+      "total_port_checks": 300,
+      "total_bit_checks": 600,
+      "nonzero_output_cycles": 100,
+      "unique_output_vectors": 18,
+      "ports_with_activity": 3,
       "clean_mismatch_samples": [],
       "post_non_done_mismatch_samples": [],
       "non_done_mismatch_samples": []
     },
     {
-      "id": "tr_id_ex",
-      "top": "id_ex",
-      "repo": "liangkangnan/tinyriscv",
-      "category": "CPU Pipeline",
-      "sequential": true,
-      "clock": "clk",
-      "polarity": "rising",
-      "reset": "rst",
-      "reset_neg": true,
-      "num_input_ports": 15,
-      "num_output_ports": 13,
-      "output_bits_per_cycle": 327,
+      "id": "serv_rf_if",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "serv_rf_if",
+      "repo": "olofk/serv",
+      "category": "Bit-Serial CPU",
+      "sequential": false,
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 23,
+      "num_output_ports": 12,
+      "output_bits_per_cycle": 32,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 1.937,
-      "rocq_eval_s": 6.08,
-      "seed": 3421530180,
+      "rocq_vo_compile_s": 0.647,
+      "rocq_eval_s": 0.898,
+      "seed": 2674988232,
       "result_status_counts": {
         "Done": 100
       },
@@ -772,17 +940,831 @@
       "post_non_done_mismatches": 0,
       "non_done_matched": 0,
       "non_done_mismatches": 0,
-      "total_port_checks": 1300,
-      "total_bit_checks": 32700,
-      "nonzero_output_cycles": 98,
-      "unique_output_vectors": 41,
-      "ports_with_activity": 13,
+      "total_port_checks": 1200,
+      "total_bit_checks": 3200,
+      "nonzero_output_cycles": 100,
+      "unique_output_vectors": 99,
+      "ports_with_activity": 12,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "serv_rf_ram",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "serv_rf_ram",
+      "repo": "olofk/serv",
+      "category": "Bit-Serial CPU",
+      "sequential": true,
+      "clock": "i_clk",
+      "polarity": "rising",
+      "reset": null,
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": true,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 5,
+      "num_output_ports": 1,
+      "output_bits_per_cycle": 2,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.509,
+      "rocq_eval_s": 9.846,
+      "seed": 2150450096,
+      "result_status_counts": {
+        "Unsafe": 73,
+        "Done": 27
+      },
+      "verdict": "PASS_FAIL_CLOSED_X",
+      "total_cycles": 100,
+      "done_cycles": 27,
+      "non_done_cycles": 73,
+      "done_rate": 0.27,
+      "first_non_done_cycle": 0,
+      "clean_done_cycles": 0,
+      "clean_done_matched": 0,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 27,
+      "post_non_done_matched": 27,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 72,
+      "non_done_mismatches": 1,
+      "total_port_checks": 0,
+      "total_bit_checks": 0,
+      "nonzero_output_cycles": 1,
+      "unique_output_vectors": 2,
+      "ports_with_activity": 1,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": [
+        {
+          "cycle": 52,
+          "diffs": [
+            {
+              "port": "o_rdata",
+              "width": 2,
+              "rtl": "0x2",
+              "rocq": "0x0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "serv_rf_ram_if",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "serv_rf_ram_if",
+      "repo": "olofk/serv",
+      "category": "Bit-Serial CPU",
+      "sequential": true,
+      "clock": "i_clk",
+      "polarity": "rising",
+      "reset": "i_rst",
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 12,
+      "num_output_ports": 8,
+      "output_bits_per_cycle": 29,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.813,
+      "rocq_eval_s": 1.016,
+      "seed": 2182319794,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 800,
+      "total_bit_checks": 2900,
+      "nonzero_output_cycles": 100,
+      "unique_output_vectors": 99,
+      "ports_with_activity": 8,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "serv_state",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "serv_state",
+      "repo": "olofk/serv",
+      "category": "Bit-Serial CPU",
+      "sequential": true,
+      "clock": "i_clk",
+      "polarity": "rising",
+      "reset": "i_rst",
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 22,
+      "num_output_ports": 23,
+      "output_bits_per_cycle": 24,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.93,
+      "rocq_eval_s": 1.523,
+      "seed": 277960528,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 2300,
+      "total_bit_checks": 2400,
+      "nonzero_output_cycles": 100,
+      "unique_output_vectors": 92,
+      "ports_with_activity": 21,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "serv_top",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "serv_top",
+      "repo": "olofk/serv",
+      "category": "Bit-Serial CPU",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "i_rst",
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 11,
+      "num_output_ports": 21,
+      "output_bits_per_cycle": 201,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 8.309,
+      "rocq_eval_s": 75.354,
+      "seed": 3720897471,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 2100,
+      "total_bit_checks": 20100,
+      "nonzero_output_cycles": 100,
+      "unique_output_vectors": 99,
+      "ports_with_activity": 19,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "serv_rf_top",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "serv_rf_top",
+      "repo": "olofk/serv",
+      "category": "Bit-Serial CPU",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "i_rst",
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": true,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 8,
+      "num_output_ports": 11,
+      "output_bits_per_cycle": 171,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 11.916,
+      "rocq_eval_s": 107.783,
+      "seed": 2032500309,
+      "result_status_counts": {
+        "Unsafe": 100
+      },
+      "verdict": "PASS_FAIL_CLOSED_X",
+      "total_cycles": 100,
+      "done_cycles": 0,
+      "non_done_cycles": 100,
+      "done_rate": 0.0,
+      "first_non_done_cycle": 0,
+      "clean_done_cycles": 0,
+      "clean_done_matched": 0,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 100,
+      "total_port_checks": 0,
+      "total_bit_checks": 0,
+      "nonzero_output_cycles": 0,
+      "unique_output_vectors": 1,
+      "ports_with_activity": 0,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": [
+        {
+          "cycle": 0,
+          "diffs": [
+            {
+              "port": "o_dbus_sel",
+              "width": 4,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 1,
+          "diffs": [
+            {
+              "port": "o_dbus_sel",
+              "width": 4,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 2,
+          "diffs": [
+            {
+              "port": "o_dbus_dat",
+              "width": 32,
+              "rtl": "0xd0c00020",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_dbus_sel",
+              "width": 4,
+              "rtl": "0xf",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_ext_rs2",
+              "width": 32,
+              "rtl": "0xd0c00020",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_ext_funct3",
+              "width": 3,
+              "rtl": "0x6",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 3,
+          "diffs": [
+            {
+              "port": "o_dbus_dat",
+              "width": 32,
+              "rtl": "0x05247ab5",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_dbus_sel",
+              "width": 4,
+              "rtl": "0xf",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_dbus_we",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_ext_rs2",
+              "width": 32,
+              "rtl": "0x05247ab5",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_ext_funct3",
+              "width": 3,
+              "rtl": "0x7",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 4,
+          "diffs": [
+            {
+              "port": "o_ibus_cyc",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_dbus_dat",
+              "width": 32,
+              "rtl": "0x1ca41363",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_dbus_sel",
+              "width": 4,
+              "rtl": "0xf",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_dbus_we",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_ext_rs2",
+              "width": 32,
+              "rtl": "0x1ca41363",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_ext_funct3",
+              "width": 3,
+              "rtl": "0x7",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 5,
+          "diffs": [
+            {
+              "port": "o_ibus_cyc",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_dbus_dat",
+              "width": 32,
+              "rtl": "0x1ca41363",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_dbus_sel",
+              "width": 4,
+              "rtl": "0xf",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_dbus_we",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_ext_rs2",
+              "width": 32,
+              "rtl": "0x1ca41363",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_ext_funct3",
+              "width": 3,
+              "rtl": "0x7",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 6,
+          "diffs": [
+            {
+              "port": "o_dbus_dat",
+              "width": 32,
+              "rtl": "0xffffffff",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_dbus_sel",
+              "width": 4,
+              "rtl": "0xf",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_dbus_we",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_ext_rs2",
+              "width": 32,
+              "rtl": "0xffffffff",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_ext_funct3",
+              "width": 3,
+              "rtl": "0x7",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 7,
+          "diffs": [
+            {
+              "port": "o_ibus_cyc",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_dbus_dat",
+              "width": 32,
+              "rtl": "0x55555555",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_dbus_sel",
+              "width": 4,
+              "rtl": "0x3",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_ext_rs2",
+              "width": 32,
+              "rtl": "0x55555555",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_ext_funct3",
+              "width": 3,
+              "rtl": "0x5",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 8,
+          "diffs": [
+            {
+              "port": "o_ibus_cyc",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_dbus_dat",
+              "width": 32,
+              "rtl": "0x94555555",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_dbus_sel",
+              "width": 4,
+              "rtl": "0x3",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_ext_rs2",
+              "width": 32,
+              "rtl": "0x94555555",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_ext_funct3",
+              "width": 3,
+              "rtl": "0x5",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 9,
+          "diffs": [
+            {
+              "port": "o_ibus_adr",
+              "width": 32,
+              "rtl": "0x80000000",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_ibus_cyc",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_dbus_dat",
+              "width": 32,
+              "rtl": "0x80000000",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "o_dbus_sel",
+              "width": 4,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "o_ext_rs2",
+              "width": 32,
+              "rtl": "0x80000000",
+              "rocq": "0x00000000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "serv_synth_wrapper",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "serv_synth_wrapper",
+      "repo": "olofk/serv",
+      "category": "Bit-Serial CPU",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "i_rst",
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 7,
+      "num_output_ports": 11,
+      "output_bits_per_cycle": 126,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 10.887,
+      "rocq_eval_s": 95.213,
+      "seed": 3039582541,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 1100,
+      "total_bit_checks": 12600,
+      "nonzero_output_cycles": 100,
+      "unique_output_vectors": 99,
+      "ports_with_activity": 10,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "tr_pc_reg",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "pc_reg",
+      "repo": "liangkangnan/tinyriscv",
+      "category": "RV32I CPU",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst",
+      "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 5,
+      "num_output_ports": 1,
+      "output_bits_per_cycle": 32,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.462,
+      "rocq_eval_s": 0.506,
+      "seed": 2876008485,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 100,
+      "total_bit_checks": 3200,
+      "nonzero_output_cycles": 31,
+      "unique_output_vectors": 25,
+      "ports_with_activity": 1,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "tr_ctrl",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "ctrl",
+      "repo": "liangkangnan/tinyriscv",
+      "category": "RV32I CPU",
+      "sequential": false,
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 7,
+      "num_output_ports": 3,
+      "output_bits_per_cycle": 36,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.496,
+      "rocq_eval_s": 0.59,
+      "seed": 1538349214,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 300,
+      "total_bit_checks": 3600,
+      "nonzero_output_cycles": 99,
+      "unique_output_vectors": 94,
+      "ports_with_activity": 3,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "tr_regs",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "regs",
+      "repo": "liangkangnan/tinyriscv",
+      "category": "RV32I CPU",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst",
+      "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 9,
+      "num_output_ports": 3,
+      "output_bits_per_cycle": 96,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.527,
+      "rocq_eval_s": 3.035,
+      "seed": 340609730,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 300,
+      "total_bit_checks": 9600,
+      "nonzero_output_cycles": 79,
+      "unique_output_vectors": 76,
+      "ports_with_activity": 3,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "tr_csr_reg",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "csr_reg",
+      "repo": "liangkangnan/tinyriscv",
+      "category": "RV32I CPU",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst",
+      "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 9,
+      "num_output_ports": 6,
+      "output_bits_per_cycle": 161,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.744,
+      "rocq_eval_s": 1.0,
+      "seed": 4109581480,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 600,
+      "total_bit_checks": 16100,
+      "nonzero_output_cycles": 3,
+      "unique_output_vectors": 4,
+      "ports_with_activity": 2,
       "clean_mismatch_samples": [],
       "post_non_done_mismatch_samples": [],
       "non_done_mismatch_samples": []
     },
     {
       "id": "tr_if_id",
+      "suite": "complete_designs",
+      "variant": "raw",
       "top": "if_id",
       "repo": "liangkangnan/tinyriscv",
       "category": "CPU Pipeline",
@@ -791,14 +1773,16 @@
       "polarity": "rising",
       "reset": "rst",
       "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 5,
       "num_output_ports": 3,
       "output_bits_per_cycle": 72,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.754,
-      "rocq_eval_s": 1.431,
+      "rocq_vo_compile_s": 0.595,
+      "rocq_eval_s": 0.974,
       "seed": 3645748108,
       "result_status_counts": {
         "Done": 100
@@ -827,7 +1811,107 @@
       "non_done_mismatch_samples": []
     },
     {
+      "id": "tr_id",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "id",
+      "repo": "liangkangnan/tinyriscv",
+      "category": "RV32I CPU",
+      "sequential": false,
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 7,
+      "num_output_ports": 16,
+      "output_bits_per_cycle": 369,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 1.109,
+      "rocq_eval_s": 1.395,
+      "seed": 2473847881,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 1600,
+      "total_bit_checks": 36900,
+      "nonzero_output_cycles": 99,
+      "unique_output_vectors": 100,
+      "ports_with_activity": 12,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "tr_id_ex",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "id_ex",
+      "repo": "liangkangnan/tinyriscv",
+      "category": "CPU Pipeline",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst",
+      "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 15,
+      "num_output_ports": 13,
+      "output_bits_per_cycle": 327,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 1.7,
+      "rocq_eval_s": 4.433,
+      "seed": 3421530180,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 1300,
+      "total_bit_checks": 32700,
+      "nonzero_output_cycles": 98,
+      "unique_output_vectors": 41,
+      "ports_with_activity": 13,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
       "id": "tr_ex",
+      "suite": "complete_designs",
+      "variant": "raw",
       "top": "ex",
       "repo": "liangkangnan/tinyriscv",
       "category": "CPU Execute",
@@ -836,14 +1920,16 @@
       "polarity": null,
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 21,
       "num_output_ports": 19,
       "output_bits_per_cycle": 308,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 3.588,
-      "rocq_eval_s": 3.685,
+      "rocq_vo_compile_s": 3.493,
+      "rocq_eval_s": 3.726,
       "seed": 734527242,
       "result_status_counts": {
         "Done": 100
@@ -872,7 +1958,314 @@
       "non_done_mismatch_samples": []
     },
     {
+      "id": "tr_div",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "div",
+      "repo": "liangkangnan/tinyriscv",
+      "category": "CPU Divider",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst",
+      "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 6,
+      "num_output_ports": 4,
+      "output_bits_per_cycle": 39,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.93,
+      "rocq_eval_s": 1.086,
+      "seed": 1925123162,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 400,
+      "total_bit_checks": 3900,
+      "nonzero_output_cycles": 77,
+      "unique_output_vectors": 31,
+      "ports_with_activity": 4,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "tr_clint",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "clint",
+      "repo": "liangkangnan/tinyriscv",
+      "category": "RV32I CPU",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst",
+      "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": true,
+      "num_input_ports": 13,
+      "num_output_ports": 7,
+      "output_bits_per_cycle": 131,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.88,
+      "rocq_eval_s": 1.145,
+      "seed": 2387629256,
+      "result_status_counts": {
+        "Missing": 100
+      },
+      "verdict": "PASS_FAIL_CLOSED_UNDRIVEN",
+      "total_cycles": 100,
+      "done_cycles": 0,
+      "non_done_cycles": 100,
+      "done_rate": 0.0,
+      "first_non_done_cycle": 0,
+      "clean_done_cycles": 0,
+      "clean_done_matched": 0,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 19,
+      "non_done_mismatches": 81,
+      "total_port_checks": 0,
+      "total_bit_checks": 0,
+      "nonzero_output_cycles": 0,
+      "unique_output_vectors": 1,
+      "ports_with_activity": 0,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": [
+        {
+          "cycle": 0,
+          "diffs": [
+            {
+              "port": "hold_flag_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 5,
+          "diffs": [
+            {
+              "port": "hold_flag_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 6,
+          "diffs": [
+            {
+              "port": "hold_flag_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 7,
+          "diffs": [
+            {
+              "port": "hold_flag_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "we_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "waddr_o",
+              "width": 32,
+              "rtl": "0x00000341",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "data_o",
+              "width": 32,
+              "rtl": "0xffffffff",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 8,
+          "diffs": [
+            {
+              "port": "hold_flag_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "we_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "waddr_o",
+              "width": 32,
+              "rtl": "0x00000300",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "data_o",
+              "width": 32,
+              "rtl": "0xaaaaaaa2",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 9,
+          "diffs": [
+            {
+              "port": "we_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "waddr_o",
+              "width": 32,
+              "rtl": "0x00000342",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "data_o",
+              "width": 32,
+              "rtl": "0x80000004",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "int_addr_o",
+              "width": 32,
+              "rtl": "0x80000000",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "int_assert_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 13,
+          "diffs": [
+            {
+              "port": "hold_flag_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 14,
+          "diffs": [
+            {
+              "port": "hold_flag_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 15,
+          "diffs": [
+            {
+              "port": "hold_flag_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "we_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "waddr_o",
+              "width": 32,
+              "rtl": "0x00000341",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "data_o",
+              "width": 32,
+              "rtl": "0x5b95e0f2",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 16,
+          "diffs": [
+            {
+              "port": "hold_flag_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "we_o",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            },
+            {
+              "port": "waddr_o",
+              "width": 32,
+              "rtl": "0x00000300",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "data_o",
+              "width": 32,
+              "rtl": "0x5cdfda86",
+              "rocq": "0x00000000"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "tr_rib",
+      "suite": "complete_designs",
+      "variant": "raw",
       "top": "rib",
       "repo": "liangkangnan/tinyriscv",
       "category": "Bus Interconnect",
@@ -881,14 +2274,16 @@
       "polarity": null,
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 24,
       "num_output_ports": 23,
       "output_bits_per_cycle": 519,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 1.34,
-      "rocq_eval_s": 2.197,
+      "rocq_vo_compile_s": 1.27,
+      "rocq_eval_s": 2.084,
       "seed": 1892550629,
       "result_status_counts": {
         "Done": 100
@@ -917,7 +2312,912 @@
       "non_done_mismatch_samples": []
     },
     {
+      "id": "tr_tinyriscv",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "tinyriscv",
+      "repo": "liangkangnan/tinyriscv",
+      "category": "RV32I CPU",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "rst",
+      "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": true,
+      "num_input_ports": 10,
+      "num_output_ports": 6,
+      "output_bits_per_cycle": 130,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 23.149,
+      "rocq_eval_s": 40.226,
+      "seed": 1116672199,
+      "result_status_counts": {
+        "Missing": 100
+      },
+      "verdict": "PASS_FAIL_CLOSED_UNDRIVEN",
+      "total_cycles": 100,
+      "done_cycles": 0,
+      "non_done_cycles": 100,
+      "done_rate": 0.0,
+      "first_non_done_cycle": 0,
+      "clean_done_cycles": 0,
+      "clean_done_matched": 0,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 42,
+      "non_done_mismatches": 58,
+      "total_port_checks": 0,
+      "total_bit_checks": 0,
+      "nonzero_output_cycles": 0,
+      "unique_output_vectors": 1,
+      "ports_with_activity": 0,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": [
+        {
+          "cycle": 5,
+          "diffs": [
+            {
+              "port": "rib_pc_addr_o",
+              "width": 32,
+              "rtl": "0x00000004",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 8,
+          "diffs": [
+            {
+              "port": "rib_pc_addr_o",
+              "width": 32,
+              "rtl": "0x00000004",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 12,
+          "diffs": [
+            {
+              "port": "rib_pc_addr_o",
+              "width": 32,
+              "rtl": "0x00000004",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 13,
+          "diffs": [
+            {
+              "port": "rib_pc_addr_o",
+              "width": 32,
+              "rtl": "0x00000008",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 14,
+          "diffs": [
+            {
+              "port": "rib_pc_addr_o",
+              "width": 32,
+              "rtl": "0x00000008",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 15,
+          "diffs": [
+            {
+              "port": "rib_pc_addr_o",
+              "width": 32,
+              "rtl": "0x00000008",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 22,
+          "diffs": [
+            {
+              "port": "jtag_reg_data_o",
+              "width": 32,
+              "rtl": "0x46e07d18",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 25,
+          "diffs": [
+            {
+              "port": "jtag_reg_data_o",
+              "width": 32,
+              "rtl": "0x80000000",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 30,
+          "diffs": [
+            {
+              "port": "jtag_reg_data_o",
+              "width": 32,
+              "rtl": "0xc6542389",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 32,
+          "diffs": [
+            {
+              "port": "rib_pc_addr_o",
+              "width": 32,
+              "rtl": "0x00000004",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "jtag_reg_data_o",
+              "width": 32,
+              "rtl": "0x55555555",
+              "rocq": "0x00000000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p32_regs",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "picorv32_regs",
+      "repo": "YosysHQ/picorv32",
+      "category": "RV32 CPU",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": null,
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": true,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 5,
+      "num_output_ports": 2,
+      "output_bits_per_cycle": 64,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.502,
+      "rocq_eval_s": 2.688,
+      "seed": 3467090654,
+      "result_status_counts": {
+        "Unsafe": 15,
+        "Done": 85
+      },
+      "verdict": "PASS_FAIL_CLOSED_X",
+      "total_cycles": 100,
+      "done_cycles": 85,
+      "non_done_cycles": 15,
+      "done_rate": 0.85,
+      "first_non_done_cycle": 0,
+      "clean_done_cycles": 0,
+      "clean_done_matched": 0,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 85,
+      "post_non_done_matched": 78,
+      "post_non_done_mismatches": 7,
+      "non_done_matched": 6,
+      "non_done_mismatches": 9,
+      "total_port_checks": 0,
+      "total_bit_checks": 0,
+      "nonzero_output_cycles": 52,
+      "unique_output_vectors": 46,
+      "ports_with_activity": 2,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [
+        {
+          "cycle": 43,
+          "diffs": [
+            {
+              "port": "rdata1",
+              "width": 32,
+              "rtl": "0x68f9a61a",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 48,
+          "diffs": [
+            {
+              "port": "rdata2",
+              "width": 32,
+              "rtl": "0x68f9a61a",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 54,
+          "diffs": [
+            {
+              "port": "rdata1",
+              "width": 32,
+              "rtl": "0x382f98da",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 58,
+          "diffs": [
+            {
+              "port": "rdata1",
+              "width": 32,
+              "rtl": "0x382f98da",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 59,
+          "diffs": [
+            {
+              "port": "rdata1",
+              "width": 32,
+              "rtl": "0x68f9a61a",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 63,
+          "diffs": [
+            {
+              "port": "rdata1",
+              "width": 32,
+              "rtl": "0x68f9a61a",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 84,
+          "diffs": [
+            {
+              "port": "rdata2",
+              "width": 32,
+              "rtl": "0x78be7e7c",
+              "rocq": "0x00000000"
+            }
+          ]
+        }
+      ],
+      "non_done_mismatch_samples": [
+        {
+          "cycle": 32,
+          "diffs": [
+            {
+              "port": "rdata1",
+              "width": 32,
+              "rtl": "0x83601dfc",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 35,
+          "diffs": [
+            {
+              "port": "rdata2",
+              "width": 32,
+              "rtl": "0x61c8cb16",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 39,
+          "diffs": [
+            {
+              "port": "rdata2",
+              "width": 32,
+              "rtl": "0x61c8cb16",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 55,
+          "diffs": [
+            {
+              "port": "rdata1",
+              "width": 32,
+              "rtl": "0x83aed2f2",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 65,
+          "diffs": [
+            {
+              "port": "rdata1",
+              "width": 32,
+              "rtl": "0xfbf8cba0",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 79,
+          "diffs": [
+            {
+              "port": "rdata1",
+              "width": 32,
+              "rtl": "0x75a077f4",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 91,
+          "diffs": [
+            {
+              "port": "rdata1",
+              "width": 32,
+              "rtl": "0xc08e07cc",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 95,
+          "diffs": [
+            {
+              "port": "rdata1",
+              "width": 32,
+              "rtl": "0xdfeed556",
+              "rocq": "0x00000000"
+            },
+            {
+              "port": "rdata2",
+              "width": 32,
+              "rtl": "0x83d02778",
+              "rocq": "0x00000000"
+            }
+          ]
+        },
+        {
+          "cycle": 97,
+          "diffs": [
+            {
+              "port": "rdata1",
+              "width": 32,
+              "rtl": "0x950af841",
+              "rocq": "0x00000000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p32_pcpi_mul",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "picorv32_pcpi_mul",
+      "repo": "YosysHQ/picorv32",
+      "category": "CPU Multiplier",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "resetn",
+      "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 5,
+      "num_output_ports": 4,
+      "output_bits_per_cycle": 35,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 1.115,
+      "rocq_eval_s": 7.279,
+      "seed": 1659676440,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 400,
+      "total_bit_checks": 3500,
+      "nonzero_output_cycles": 94,
+      "unique_output_vectors": 5,
+      "ports_with_activity": 4,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "p32_pcpi_fast_mul",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "picorv32_pcpi_fast_mul",
+      "repo": "YosysHQ/picorv32",
+      "category": "CPU Multiplier",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "resetn",
+      "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 5,
+      "num_output_ports": 4,
+      "output_bits_per_cycle": 35,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.783,
+      "rocq_eval_s": 1.118,
+      "seed": 2240776514,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 400,
+      "total_bit_checks": 3500,
+      "nonzero_output_cycles": 93,
+      "unique_output_vectors": 39,
+      "ports_with_activity": 3,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "p32_pcpi_div",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "picorv32_pcpi_div",
+      "repo": "YosysHQ/picorv32",
+      "category": "CPU Divider",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "resetn",
+      "reset_neg": true,
+      "diffsim_expected_unsafe_x": true,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 5,
+      "num_output_ports": 4,
+      "output_bits_per_cycle": 35,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.697,
+      "rocq_eval_s": 0.65,
+      "seed": 1982347440,
+      "result_status_counts": {
+        "Unsafe": 100
+      },
+      "verdict": "PASS_FAIL_CLOSED_X",
+      "total_cycles": 100,
+      "done_cycles": 0,
+      "non_done_cycles": 100,
+      "done_rate": 0.0,
+      "first_non_done_cycle": 0,
+      "clean_done_cycles": 0,
+      "clean_done_matched": 0,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 13,
+      "non_done_mismatches": 87,
+      "total_port_checks": 0,
+      "total_bit_checks": 0,
+      "nonzero_output_cycles": 0,
+      "unique_output_vectors": 1,
+      "ports_with_activity": 0,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": [
+        {
+          "cycle": 6,
+          "diffs": [
+            {
+              "port": "pcpi_wait",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 7,
+          "diffs": [
+            {
+              "port": "pcpi_wait",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 8,
+          "diffs": [
+            {
+              "port": "pcpi_wait",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 9,
+          "diffs": [
+            {
+              "port": "pcpi_wait",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 10,
+          "diffs": [
+            {
+              "port": "pcpi_wait",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 11,
+          "diffs": [
+            {
+              "port": "pcpi_wait",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 12,
+          "diffs": [
+            {
+              "port": "pcpi_wait",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 13,
+          "diffs": [
+            {
+              "port": "pcpi_wait",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 14,
+          "diffs": [
+            {
+              "port": "pcpi_wait",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        },
+        {
+          "cycle": 15,
+          "diffs": [
+            {
+              "port": "pcpi_wait",
+              "width": 1,
+              "rtl": "0x1",
+              "rocq": "0x0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p32_axi_adapter",
+      "suite": "complete_designs",
+      "variant": "raw",
+      "top": "picorv32_axi_adapter",
+      "repo": "YosysHQ/picorv32",
+      "category": "Bus Adapter",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "resetn",
+      "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 12,
+      "num_output_ports": 13,
+      "output_bits_per_cycle": 144,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.641,
+      "rocq_eval_s": 1.12,
+      "seed": 2725637456,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 1300,
+      "total_bit_checks": 14400,
+      "nonzero_output_cycles": 98,
+      "unique_output_vectors": 99,
+      "ports_with_activity": 12,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "p32_core__v4_adapted",
+      "suite": "complete_designs",
+      "variant": "v4_adapted",
+      "top": "picorv32",
+      "repo": "YosysHQ/picorv32",
+      "category": "Full RV32IM CPU",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "resetn",
+      "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 8,
+      "num_output_ports": 18,
+      "output_bits_per_cycle": 307,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 10.821,
+      "rocq_eval_s": 21.825,
+      "seed": 1656071314,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 1800,
+      "total_bit_checks": 30700,
+      "nonzero_output_cycles": 100,
+      "unique_output_vectors": 18,
+      "ports_with_activity": 8,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "p32_pcpi_div__v4_adapted",
+      "suite": "complete_designs",
+      "variant": "v4_adapted",
+      "top": "picorv32_pcpi_div",
+      "repo": "YosysHQ/picorv32",
+      "category": "CPU Divider",
+      "sequential": true,
+      "clock": "clk",
+      "polarity": "rising",
+      "reset": "resetn",
+      "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 5,
+      "num_output_ports": 4,
+      "output_bits_per_cycle": 35,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 0.723,
+      "rocq_eval_s": 0.75,
+      "seed": 935776539,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 400,
+      "total_bit_checks": 3500,
+      "nonzero_output_cycles": 0,
+      "unique_output_vectors": 1,
+      "ports_with_activity": 0,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "ibex_alu",
+      "suite": "misc",
+      "variant": "raw",
+      "top": "ibex_alu",
+      "repo": "lowRISC/ibex",
+      "category": "CPU ALU",
+      "sequential": false,
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 6,
+      "num_output_ports": 5,
+      "output_bits_per_cycle": 100,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 36.025,
+      "rocq_eval_s": 45.669,
+      "seed": 358431303,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 500,
+      "total_bit_checks": 10000,
+      "nonzero_output_cycles": 100,
+      "unique_output_vectors": 100,
+      "ports_with_activity": 5,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
+      "id": "ibex_branch_predict",
+      "suite": "misc",
+      "variant": "raw",
+      "top": "ibex_branch_predict",
+      "repo": "lowRISC/ibex",
+      "category": "CPU Frontend",
+      "sequential": false,
+      "clock": null,
+      "polarity": null,
+      "reset": null,
+      "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
+      "num_input_ports": 5,
+      "num_output_ports": 2,
+      "output_bits_per_cycle": 33,
+      "simulator": "verilator",
+      "rtl_timing": "pre-edge",
+      "rocq_engine": "vm_compute_compiled_cycle",
+      "rocq_vo_compile_s": 32.919,
+      "rocq_eval_s": 1.705,
+      "seed": 994774937,
+      "result_status_counts": {
+        "Done": 100
+      },
+      "verdict": "PASS",
+      "total_cycles": 100,
+      "done_cycles": 100,
+      "non_done_cycles": 0,
+      "done_rate": 1.0,
+      "first_non_done_cycle": null,
+      "clean_done_cycles": 100,
+      "clean_done_matched": 100,
+      "clean_done_mismatches": 0,
+      "post_non_done_cycles": 0,
+      "post_non_done_matched": 0,
+      "post_non_done_mismatches": 0,
+      "non_done_matched": 0,
+      "non_done_mismatches": 0,
+      "total_port_checks": 200,
+      "total_bit_checks": 3300,
+      "nonzero_output_cycles": 99,
+      "unique_output_vectors": 99,
+      "ports_with_activity": 2,
+      "clean_mismatch_samples": [],
+      "post_non_done_mismatch_samples": [],
+      "non_done_mismatch_samples": []
+    },
+    {
       "id": "h3_frontend",
+      "suite": "misc",
+      "variant": "scope_adapted",
       "top": "hazard3_frontend",
       "repo": "Wren6991/Hazard3",
       "category": "CPU Frontend (Mixed)",
@@ -926,14 +3226,16 @@
       "polarity": "rising",
       "reset": "rst_n",
       "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 25,
       "num_output_ports": 29,
       "output_bits_per_cycle": 234,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 2.894,
-      "rocq_eval_s": 17.984,
+      "rocq_vo_compile_s": 3.466,
+      "rocq_eval_s": 20.596,
       "seed": 129603990,
       "result_status_counts": {
         "Done": 100
@@ -963,6 +3265,8 @@
     },
     {
       "id": "h3_regfile_1w2r",
+      "suite": "misc",
+      "variant": "raw",
       "top": "hazard3_regfile_1w2r",
       "repo": "Wren6991/Hazard3",
       "category": "CPU Register File",
@@ -971,14 +3275,16 @@
       "polarity": "rising",
       "reset": "rst_n",
       "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 6,
       "num_output_ports": 2,
       "output_bits_per_cycle": 64,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.793,
-      "rocq_eval_s": 3.237,
+      "rocq_vo_compile_s": 0.675,
+      "rocq_eval_s": 3.143,
       "seed": 2083921010,
       "result_status_counts": {
         "Done": 100
@@ -1008,6 +3314,8 @@
     },
     {
       "id": "h3_priority_encode",
+      "suite": "misc",
+      "variant": "raw",
       "top": "hazard3_priority_encode",
       "repo": "Wren6991/Hazard3",
       "category": "Arbiter/Encoder",
@@ -1016,6 +3324,8 @@
       "polarity": null,
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 1,
       "num_output_ports": 1,
       "output_bits_per_cycle": 4,
@@ -1023,7 +3333,7 @@
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
       "rocq_vo_compile_s": 0.742,
-      "rocq_eval_s": 5.663,
+      "rocq_eval_s": 6.059,
       "seed": 210349148,
       "result_status_counts": {
         "Done": 100
@@ -1053,6 +3363,8 @@
     },
     {
       "id": "h3_onehot_prio_dyn",
+      "suite": "misc",
+      "variant": "raw",
       "top": "hazard3_onehot_priority_dynamic",
       "repo": "Wren6991/Hazard3",
       "category": "Arbiter/Encoder",
@@ -1061,14 +3373,16 @@
       "polarity": null,
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 2,
       "num_output_ports": 1,
       "output_bits_per_cycle": 8,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.815,
-      "rocq_eval_s": 10.049,
+      "rocq_vo_compile_s": 0.78,
+      "rocq_eval_s": 9.633,
       "seed": 738272641,
       "result_status_counts": {
         "Done": 100
@@ -1098,6 +3412,8 @@
     },
     {
       "id": "h3_shift_barrel",
+      "suite": "misc",
+      "variant": "raw",
       "top": "hazard3_shift_barrel",
       "repo": "Wren6991/Hazard3",
       "category": "Shifter",
@@ -1106,14 +3422,16 @@
       "polarity": null,
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 5,
       "num_output_ports": 1,
       "output_bits_per_cycle": 32,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 1.179,
-      "rocq_eval_s": 9.336,
+      "rocq_vo_compile_s": 1.138,
+      "rocq_eval_s": 8.734,
       "seed": 3480240907,
       "result_status_counts": {
         "Done": 100
@@ -1143,6 +3461,8 @@
     },
     {
       "id": "cc_popcount",
+      "suite": "misc",
+      "variant": "raw",
       "top": "cc_popcount",
       "repo": "pulp-platform/common_cells",
       "category": "Bit Manipulation",
@@ -1151,14 +3471,16 @@
       "polarity": null,
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 1,
       "num_output_ports": 1,
       "output_bits_per_cycle": 5,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.497,
-      "rocq_eval_s": 0.806,
+      "rocq_vo_compile_s": 0.475,
+      "rocq_eval_s": 0.818,
       "seed": 2915584589,
       "result_status_counts": {
         "Done": 100
@@ -1188,6 +3510,8 @@
     },
     {
       "id": "cc_gray_to_binary",
+      "suite": "misc",
+      "variant": "raw",
       "top": "cc_gray_to_binary",
       "repo": "pulp-platform/common_cells",
       "category": "Code Conversion",
@@ -1196,14 +3520,16 @@
       "polarity": null,
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 1,
       "num_output_ports": 1,
       "output_bits_per_cycle": 8,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.505,
-      "rocq_eval_s": 0.672,
+      "rocq_vo_compile_s": 0.502,
+      "rocq_eval_s": 0.696,
       "seed": 1765361223,
       "result_status_counts": {
         "Done": 100
@@ -1233,6 +3559,8 @@
     },
     {
       "id": "pf_div",
+      "suite": "misc",
+      "variant": "raw",
       "top": "div",
       "repo": "projf/projf-explore",
       "category": "Fixed-Point Math",
@@ -1241,14 +3569,16 @@
       "polarity": "rising",
       "reset": "rst",
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 4,
       "num_output_ports": 6,
       "output_bits_per_cycle": 13,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.892,
-      "rocq_eval_s": 1.291,
+      "rocq_vo_compile_s": 0.862,
+      "rocq_eval_s": 0.791,
       "seed": 2085519118,
       "result_status_counts": {
         "Done": 100
@@ -1278,6 +3608,8 @@
     },
     {
       "id": "pf_sqrt_int",
+      "suite": "misc",
+      "variant": "raw",
       "top": "sqrt_int",
       "repo": "projf/projf-explore",
       "category": "Integer Math",
@@ -1286,14 +3618,16 @@
       "polarity": "rising",
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 2,
       "num_output_ports": 4,
       "output_bits_per_cycle": 18,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.659,
-      "rocq_eval_s": 1.044,
+      "rocq_vo_compile_s": 0.556,
+      "rocq_eval_s": 0.658,
       "seed": 3213134751,
       "result_status_counts": {
         "Done": 100
@@ -1323,6 +3657,8 @@
     },
     {
       "id": "pf_mul",
+      "suite": "misc",
+      "variant": "raw",
       "top": "mul",
       "repo": "projf/projf-explore",
       "category": "Fixed-Point Math",
@@ -1331,14 +3667,16 @@
       "polarity": "rising",
       "reset": "rst",
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 4,
       "num_output_ports": 5,
       "output_bits_per_cycle": 12,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.791,
-      "rocq_eval_s": 0.992,
+      "rocq_vo_compile_s": 0.679,
+      "rocq_eval_s": 0.599,
       "seed": 1753931942,
       "result_status_counts": {
         "Done": 100
@@ -1368,6 +3706,8 @@
     },
     {
       "id": "bsg_fifo_shift_datapath",
+      "suite": "misc",
+      "variant": "raw",
       "top": "bsg_fifo_shift_datapath",
       "repo": "bespoke-silicon-group/basejump_stl",
       "category": "FIFO/Queue (Mixed)",
@@ -1376,14 +3716,16 @@
       "polarity": "rising",
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 2,
       "num_output_ports": 1,
       "output_bits_per_cycle": 8,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.672,
-      "rocq_eval_s": 1.634,
+      "rocq_vo_compile_s": 0.578,
+      "rocq_eval_s": 1.175,
       "seed": 1112733352,
       "result_status_counts": {
         "Done": 100
@@ -1413,6 +3755,8 @@
     },
     {
       "id": "bsg_fifo_reorder",
+      "suite": "misc",
+      "variant": "raw",
       "top": "bsg_fifo_reorder",
       "repo": "bespoke-silicon-group/basejump_stl",
       "category": "FIFO/Queue",
@@ -1421,14 +3765,16 @@
       "polarity": "rising",
       "reset": "reset_i",
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 6,
       "num_output_ports": 6,
       "output_bits_per_cycle": 15,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 1.447,
-      "rocq_eval_s": 4.966,
+      "rocq_vo_compile_s": 1.276,
+      "rocq_eval_s": 3.923,
       "seed": 2897362100,
       "result_status_counts": {
         "Done": 100
@@ -1458,6 +3804,8 @@
     },
     {
       "id": "bsg_fifo_1r1w_small",
+      "suite": "misc",
+      "variant": "raw",
       "top": "bsg_fifo_1r1w_small",
       "repo": "bespoke-silicon-group/basejump_stl",
       "category": "FIFO/Queue",
@@ -1466,14 +3814,16 @@
       "polarity": "rising",
       "reset": "reset_i",
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 4,
       "num_output_ports": 3,
       "output_bits_per_cycle": 10,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 1.25,
-      "rocq_eval_s": 4.145,
+      "rocq_vo_compile_s": 1.084,
+      "rocq_eval_s": 3.356,
       "seed": 3632633762,
       "result_status_counts": {
         "Done": 100
@@ -1503,6 +3853,8 @@
     },
     {
       "id": "bsg_arb_round_robin",
+      "suite": "misc",
+      "variant": "raw",
       "top": "bsg_arb_round_robin",
       "repo": "bespoke-silicon-group/basejump_stl",
       "category": "Arbiter/Encoder",
@@ -1511,14 +3863,16 @@
       "polarity": "rising",
       "reset": "reset_i",
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 3,
       "num_output_ports": 1,
       "output_bits_per_cycle": 4,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.838,
-      "rocq_eval_s": 4.76,
+      "rocq_vo_compile_s": 0.735,
+      "rocq_eval_s": 4.081,
       "seed": 3964434299,
       "result_status_counts": {
         "Done": 100
@@ -1548,6 +3902,8 @@
     },
     {
       "id": "bsg_sipo_full",
+      "suite": "misc",
+      "variant": "raw",
       "top": "bsg_serial_in_parallel_out_full",
       "repo": "bespoke-silicon-group/basejump_stl",
       "category": "Dataflow/SIPO",
@@ -1556,14 +3912,16 @@
       "polarity": "rising",
       "reset": "reset_i",
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 4,
       "num_output_ports": 3,
       "output_bits_per_cycle": 34,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 2.193,
-      "rocq_eval_s": 9.08,
+      "rocq_vo_compile_s": 1.868,
+      "rocq_eval_s": 6.757,
       "seed": 1794275073,
       "result_status_counts": {
         "Done": 100
@@ -1593,6 +3951,8 @@
     },
     {
       "id": "bsg_crossbar_o_by_i",
+      "suite": "misc",
+      "variant": "raw",
       "top": "bsg_crossbar_o_by_i",
       "repo": "bespoke-silicon-group/basejump_stl",
       "category": "Crossbar/Switch",
@@ -1601,14 +3961,16 @@
       "polarity": null,
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 2,
       "num_output_ports": 1,
       "output_bits_per_cycle": 32,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 3.852,
-      "rocq_eval_s": 20.162,
+      "rocq_vo_compile_s": 3.226,
+      "rocq_eval_s": 18.987,
       "seed": 2461785774,
       "result_status_counts": {
         "Done": 100
@@ -1638,6 +4000,8 @@
     },
     {
       "id": "bsg_popcount",
+      "suite": "misc",
+      "variant": "raw",
       "top": "bsg_popcount",
       "repo": "bespoke-silicon-group/basejump_stl",
       "category": "Bit Manipulation",
@@ -1646,14 +4010,16 @@
       "polarity": null,
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 1,
       "num_output_ports": 1,
       "output_bits_per_cycle": 4,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.66,
-      "rocq_eval_s": 1.245,
+      "rocq_vo_compile_s": 0.57,
+      "rocq_eval_s": 1.08,
       "seed": 3740183528,
       "result_status_counts": {
         "Done": 100
@@ -1683,6 +4049,8 @@
     },
     {
       "id": "cvw_spi_fifo",
+      "suite": "misc",
+      "variant": "raw",
       "top": "spi_fifo",
       "repo": "openhwfoundation/cvw",
       "category": "FIFO/Queue",
@@ -1691,14 +4059,16 @@
       "polarity": "rising",
       "reset": "PRESETn",
       "reset_neg": true,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 8,
       "num_output_ports": 5,
       "output_bits_per_cycle": 12,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.631,
-      "rocq_eval_s": 1.148,
+      "rocq_vo_compile_s": 0.565,
+      "rocq_eval_s": 0.724,
       "seed": 1714123079,
       "result_status_counts": {
         "Done": 100
@@ -1728,6 +4098,8 @@
     },
     {
       "id": "cvw_tlblru",
+      "suite": "misc",
+      "variant": "raw",
       "top": "tlblru",
       "repo": "openhwfoundation/cvw",
       "category": "Cache/TLB Control",
@@ -1736,14 +4108,16 @@
       "polarity": "rising",
       "reset": "reset",
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 4,
       "num_output_ports": 1,
       "output_bits_per_cycle": 4,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.689,
-      "rocq_eval_s": 1.446,
+      "rocq_vo_compile_s": 0.58,
+      "rocq_eval_s": 1.165,
       "seed": 153813875,
       "result_status_counts": {
         "Done": 100
@@ -1773,6 +4147,8 @@
     },
     {
       "id": "cvw_priorityaomux",
+      "suite": "misc",
+      "variant": "raw",
       "top": "priorityaomux",
       "repo": "openhwfoundation/cvw",
       "category": "Arbiter/Encoder",
@@ -1781,14 +4157,16 @@
       "polarity": null,
       "reset": null,
       "reset_neg": false,
+      "diffsim_expected_unsafe_x": false,
+      "diffsim_expected_missing_undriven": false,
       "num_input_ports": 2,
       "num_output_ports": 2,
       "output_bits_per_cycle": 36,
       "simulator": "verilator",
       "rtl_timing": "pre-edge",
       "rocq_engine": "vm_compute_compiled_cycle",
-      "rocq_vo_compile_s": 0.648,
-      "rocq_eval_s": 7.271,
+      "rocq_vo_compile_s": 0.578,
+      "rocq_eval_s": 6.591,
       "seed": 1595235650,
       "result_status_counts": {
         "Done": 100

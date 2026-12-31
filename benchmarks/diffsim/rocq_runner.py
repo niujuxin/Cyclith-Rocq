@@ -188,7 +188,7 @@ def generate_driver_v(
     out_fields: list[dict[str, Any]],
     stim_data: dict[str, Any],
     sequential: bool,
-) -> tuple[pathlib.Path, list[tuple[str, int]]]:
+) -> tuple[pathlib.Path, list[tuple[str, int, int | None, bool]]]:
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
 
     array_reverse: dict[str, bool] = {}
@@ -238,23 +238,41 @@ def generate_driver_v(
                 args.append(build_vector_expr(vals, w))
         input_exprs.append(f"  ({mod_name}.Build_Inputs " + " ".join(args) + ")")
 
-    out_meta: list[tuple[str, int]] = []
+    out_meta: list[tuple[str, int, int | None, bool]] = []
     out_exprs: list[str] = []
+    total_out_elems = 0
     for f in out_fields:
         fname = f["field"]
         if not fname.startswith("out_"):
             raise ValueError(f"{cid}: unexpected output field name {fname}")
-        if f["array_len"] is not None:
-            raise ValueError(f"{cid}: unpacked array output {fname} not yet supported")
         pname = fname[4:]
-        out_meta.append((pname, f["width"]))
-        out_exprs.append(f"Zmod.unsigned ({mod_name}.{fname} o)")
+        if f["array_len"] is None:
+            out_meta.append((pname, f["width"], None, False))
+            out_exprs.append(f"[Zmod.unsigned ({mod_name}.{fname} o)]")
+            total_out_elems += 1
+        else:
+            alen = f["array_len"]
+            left, right = find_unpacked_decl_range(mtrs_text, pname)
+            if left > right:
+                if right != 0 or left != alen - 1:
+                    raise ValueError(f"{cid}.{pname}: unexpected descending range [{left}:{right}] for len {alen}")
+                rev = True
+            else:
+                if left != 0 or right != alen - 1:
+                    raise ValueError(f"{cid}.{pname}: unexpected ascending range [{left}:{right}] for len {alen}")
+                rev = False
+            out_meta.append((pname, f["width"], alen, rev))
+            out_exprs.append(f"List.map Zmod.unsigned (Vector.to_list ({mod_name}.{fname} o))")
+            total_out_elems += alen
 
     inputs_list_lit = "[\n" + ";\n".join(input_exprs) + "\n]" if input_exprs else "[]"
-    out_list_lit = "[" + "; ".join(out_exprs) + "]"
-    zero_outs_lit = "[" + "; ".join("0" for _ in out_exprs) + "]"
+    out_list_lit = "List.concat [\n  " + ";\n  ".join(out_exprs) + "\n]" if out_exprs else "[]"
+    zero_outs_lit = "[" + "; ".join("0" for _ in range(total_out_elems)) + "]"
     next_state = "trsT s upd" if sequential else f"encodeState {mod_name}.zeroFlops"
-    has_vector = any(f["array_len"] is not None for f in in_fields)
+    has_vector = (
+        any(f["array_len"] is not None for f in in_fields)
+        or any(f["array_len"] is not None for f in out_fields)
+    )
     vec_import = "From Stdlib Require Vector.\n" if has_vector else ""
 
     driver_v = f"""(* Auto-generated differential simulation driver for {cid} ({mod_name}) *)
@@ -307,7 +325,7 @@ Compute trace_result.
     return driver_path, out_meta
 
 
-def parse_trace_stdout(stdout: str, out_meta: list[tuple[str, int]], expected_cycles: int) -> tuple[list[str], list[bool], list[dict[str, str]]]:
+def parse_trace_stdout(stdout: str, out_meta: list[tuple[str, int, int | None, bool]], expected_cycles: int) -> tuple[list[str], list[bool], list[dict[str, Any]]]:
     m = re.search(r"=\s*(\[.*?\])\s*:\s*list\s+\(Z\s*\*\s*list\s+Z\)", stdout, re.S)
     if not m:
         raise ValueError(f"Could not parse Compute trace_result output:\n{stdout[-2000:]}")
@@ -315,18 +333,30 @@ def parse_trace_stdout(stdout: str, out_meta: list[tuple[str, int]], expected_cy
     pairs = re.findall(r"\(\s*(\d+)\s*,\s*\[([^\]]*)\]\s*\)", body)
     if len(pairs) != expected_cycles:
         raise ValueError(f"Expected {expected_cycles} cycle tuples, parsed {len(pairs)}:\n{body[:1000]}")
+    expected_elems = sum(alen if alen is not None else 1 for _, _, alen, _ in out_meta)
     statuses: list[str] = []
     safes: list[bool] = []
-    outputs: list[dict[str, str]] = []
+    outputs: list[dict[str, Any]] = []
     for t, (code_str, nums_str) in enumerate(pairs):
         code = int(code_str)
         status = STATUS_CODES.get(code, f"Unknown({code})")
         statuses.append(status)
         safes.append(code == 0)
         nums = [int(x.strip()) for x in nums_str.split(";") if x.strip()]
-        if len(nums) != len(out_meta):
-            raise ValueError(f"Cycle {t}: expected {len(out_meta)} outputs, got {len(nums)} ({nums_str!r})")
-        row = {pname: format_hex(val, width) for (pname, width), val in zip(out_meta, nums)}
+        if len(nums) != expected_elems:
+            raise ValueError(f"Cycle {t}: expected {expected_elems} output elements, got {len(nums)} ({nums_str!r})")
+        row: dict[str, Any] = {}
+        pos = 0
+        for pname, width, alen, rev in out_meta:
+            if alen is None:
+                row[pname] = format_hex(nums[pos], width)
+                pos += 1
+            else:
+                vals = nums[pos : pos + alen]
+                if rev:
+                    vals = list(reversed(vals))
+                row[pname] = [format_hex(v, width) for v in vals]
+                pos += alen
         outputs.append(row)
     return statuses, safes, outputs
 
@@ -427,12 +457,15 @@ def run_one(entry: dict[str, Any], force_vo: bool = False) -> dict[str, Any]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Run certified Cyclith MTrs traces via Rocq vm_compute.")
+    ap.add_argument("--suite", choices=("all", "complete_designs", "misc"), default="all")
     ap.add_argument("--only", help="Comma-separated module IDs")
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--force-vo", action="store_true")
     args = ap.parse_args()
 
-    manifest = json.loads(MANIFEST_PATH.read_text())["benchmarks"]
+    manifest = [e for e in json.loads(MANIFEST_PATH.read_text())["benchmarks"] if e.get("expected_pass", True)]
+    if args.suite != "all":
+        manifest = [e for e in manifest if e.get("suite", "misc") == args.suite]
     if args.only:
         want = {x.strip() for x in args.only.split(",") if x.strip()}
         manifest = [e for e in manifest if e["id"] in want]

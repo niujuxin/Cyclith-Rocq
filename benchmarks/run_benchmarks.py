@@ -262,6 +262,10 @@ def run_one(
 
     return {
         "id": cid,
+        "suite": entry.get("suite", "misc"),
+        "variant": entry.get("variant", "raw"),
+        "expected_pass": bool(entry.get("expected_pass", True)),
+        "expected_failure_reason": entry.get("expected_failure_reason", ""),
         "module_name": mod_name,
         "repo": entry["repo"],
         "stars": entry["stars"],
@@ -281,6 +285,7 @@ def run_one(
         "reset_neg": entry.get("reset_neg", False),
         "notes": entry.get("notes", ""),
         "pass": ok,
+        "matched_expectation": (ok == bool(entry.get("expected_pass", True))),
         "kernel_check": ok,
         "rc": rc,
         "wall_s": round(wall, 3),
@@ -293,58 +298,109 @@ def run_one(
     }
 
 
+def _fmt_summary_rows(results: list[dict[str, Any]]) -> list[str]:
+    out = [
+        "| # | ID | Variant | Repo | Seq | Code LoC | Inst (Depth) | Ports (I/O) | Status | Time (s) | RSS (MB) | Out (KB) | Note / Reason |",
+        "|---:|---|---|---|:---:|---:|---:|---:|:---:|---:|---:|---:|---|",
+    ]
+    for i, r in enumerate(results, 1):
+        st = r.get("ir_stats", {})
+        inst = f"{st.get('num_instances', '?')} ({st.get('hierarchy_depth', '?')})" if r.get("pass") else "-"
+        ports = f"{st.get('num_ports_in', '?')}/{st.get('num_ports_out', '?')}" if r.get("pass") else "-"
+        if r.get("pass"):
+            status = "PASS" if r.get("expected_pass", True) else "UNEXP_PASS"
+            t_s = f"{r['wall_s']:.2f}"
+        else:
+            status = "UNEXP_FAIL" if r.get("expected_pass", True) else "EXP_FAIL"
+            t_s = "-"
+        rss_s = f"{r['peak_rss_kb'] / 1024:.0f}" if r.get("peak_rss_kb") and r.get("pass") else "-"
+        out_s = f"{r['out_bytes'] / 1024:.1f}" if r.get("out_bytes") and r.get("pass") else "-"
+        note = r.get("expected_failure_reason") or (
+            ", ".join(r.get("sanitizations", [])) or "none"
+        )
+        if not r.get("pass") and not r.get("expected_failure_reason"):
+            note = (r.get("error") or "").replace("\n", " ").replace("|", "/")[:90]
+        note = note.replace("|", "/")
+        out.append(
+            f"| {i} | `{r['id']}` | `{r.get('variant', 'raw')}` | `{r['repo']}` | "
+            f"{'Y' if r['sequential'] else 'N'} | {r['code_loc']} | {inst} | {ports} | "
+            f"{status} | {t_s} | {rss_s} | {out_s} | {note} |"
+        )
+    return out
+
+
 def write_summary_md(results: list[dict[str, Any]], path: pathlib.Path) -> None:
-    passed = sum(1 for r in results if r.get("pass"))
-    n_seq = sum(1 for r in results if r.get("sequential"))
-    n_comb = len(results) - n_seq
-    n_hier = sum(1 for r in results if (r.get("ir_stats", {}).get("num_instances", 1) > 1))
-    walls = [r["wall_s"] for r in results if r.get("pass")]
-    rss_mbs = [r["peak_rss_kb"] / 1024 for r in results if r.get("pass") and r.get("peak_rss_kb")]
-    med_wall = sorted(walls)[len(walls) // 2] if walls else 0.0
+    cd = [r for r in results if r.get("suite") == "complete_designs"]
+    misc = [r for r in results if r.get("suite") == "misc"]
+    all_pass = [r for r in results if r.get("pass")]
+    walls = sorted(r["wall_s"] for r in all_pass)
+    rss_mbs = sorted(r["peak_rss_kb"] / 1024 for r in all_pass if r.get("peak_rss_kb"))
+    med_wall = walls[len(walls) // 2] if walls else 0.0
     max_wall = max(walls) if walls else 0.0
-    med_rss = sorted(rss_mbs)[len(rss_mbs) // 2] if rss_mbs else 0.0
+    med_rss = rss_mbs[len(rss_mbs) // 2] if rss_mbs else 0.0
     max_rss = max(rss_mbs) if rss_mbs else 0.0
+    matched = sum(1 for r in results if r.get("matched_expectation", True))
+    exp_pass_n = sum(1 for r in results if r.get("expected_pass", True))
+    act_exp_pass = sum(1 for r in results if r.get("expected_pass", True) and r.get("pass"))
 
     lines = [
         "# Cyclith Benchmark Suite — Certification Summary",
         "",
         (
             f"Command: `Cyclith --emit-mtrs --kernel-check` | "
-            f"Total: **{len(results)}** ({n_seq} seq / {n_comb} comb, {n_hier} multi-instance) | "
-            f"Kernel-Certified PASS: **{passed}/{len(results)}**"
+            f"Entries: **{len(results)}** ({len(cd)} complete_designs + {len(misc)} misc) | "
+            f"Expected-PASS certified: **{act_exp_pass}/{exp_pass_n}** | "
+            f"Matched expectation: **{matched}/{len(results)}**"
         ),
         "",
         (
-            f"Certification time (per module): median **{med_wall:.2f}s**, max **{max_wall:.2f}s** | "
+            f"Certification time (passing modules): median **{med_wall:.2f}s**, max **{max_wall:.2f}s** | "
             f"Peak RSS: median **{med_rss:.0f} MB**, max **{max_rss:.0f} MB**"
         ),
         "",
-        "| # | ID | Repo (Stars) | Category | Seq | Code LoC | Inst (Depth) | Ports (I/O) | Procs (S/C) | Cont | Funcs | Time (s) | RSS (MB) | Out (KB) | Sanitizations |",
-        "|---:|---|---|---|:---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
     ]
-    for i, r in enumerate(results, 1):
-        st = r.get("ir_stats", {})
-        inst = f"{st.get('num_instances', '?')} ({st.get('hierarchy_depth', '?')})"
-        ports = f"{st.get('num_ports_in', '?')}/{st.get('num_ports_out', '?')}"
-        procs = f"{st.get('num_seq_procs', '?')}/{st.get('num_comb_procs', '?')}"
-        cont = str(st.get("num_continuous", "?"))
-        funcs = str(st.get("num_functions", "?"))
-        t_s = f"{r['wall_s']:.2f}" if r.get("pass") else f"FAIL({r.get('rc', '?')})"
-        rss_s = f"{r['peak_rss_kb'] / 1024:.0f}" if r.get("peak_rss_kb") else "-"
-        out_s = f"{r['out_bytes'] / 1024:.1f}" if r.get("out_bytes") else "-"
-        san = ", ".join(r.get("sanitizations", [])) or "none"
-        lines.append(
-            f"| {i} | `{r['id']}` | `{r['repo']}` ({r['stars']:,}) | {r['category']} | "
-            f"{'Y' if r['sequential'] else 'N'} | {r['code_loc']} | {inst} | {ports} | "
-            f"{procs} | {cont} | {funcs} | {t_s} | {rss_s} | {out_s} | {san} |"
-        )
-    lines.append("")
+
+    if cd:
+        lines.extend([
+            "## Complete Designs (4 Repositories, 50 Raw Modules + Variants)",
+            "",
+            "| Repository | Variant | Passed / Total |",
+            "|---|---|---:|",
+        ])
+        by_id = {r["id"]: r for r in cd}
+        raw_cd = [r for r in cd if r.get("variant") == "raw"]
+        for repo in ["adam-maj/tiny-gpu", "olofk/serv", "liangkangnan/tinyriscv", "YosysHQ/picorv32"]:
+            sub_raw = [r for r in raw_cd if r["repo"] == repo]
+            lines.append(f"| `{repo}` | raw | {sum(1 for r in sub_raw if r['pass'])}/{len(sub_raw)} |")
+            if repo == "adam-maj/tiny-gpu":
+                sub_fx = [by_id.get(r["id"] + "__ieee_fixed", r) for r in sub_raw]
+                lines.append(f"| `{repo}` | `ieee_fixed` | {sum(1 for r in sub_fx if r['pass'])}/{len(sub_fx)} |")
+            if repo == "YosysHQ/picorv32":
+                sub_ad = [by_id.get(r["id"] + "__v4_adapted", r) for r in sub_raw]
+                lines.append(f"| `{repo}` | `v4_adapted` | {sum(1 for r in sub_ad if r['pass'])}/{len(sub_ad)} |")
+        eff_cd = [by_id.get(r["id"] + "__ieee_fixed", by_id.get(r["id"] + "__v4_adapted", r)) for r in raw_cd]
+        lines.append(f"| **TOTAL** | raw | **{sum(1 for r in raw_cd if r['pass'])}/{len(raw_cd)}** |")
+        lines.append(f"| **TOTAL** | fixed+adapted | **{sum(1 for r in eff_cd if r['pass'])}/{len(eff_cd)}** |")
+        lines.append("")
+        lines.extend(_fmt_summary_rows(cd))
+        lines.append("")
+
+    if misc:
+        misc_pass = sum(1 for r in misc if r["pass"])
+        lines.extend([
+            f"## Misc Suite (6 Repositories, {len(misc)} Modules — {misc_pass}/{len(misc)} PASS)",
+            "",
+        ])
+        lines.extend(_fmt_summary_rows(misc))
+        lines.append("")
+
     path.write_text("\n".join(lines))
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Run certified MTrs generation for benchmarks/manifest.json.")
     ap.add_argument("--manifest", type=pathlib.Path, default=BENCH_DIR / "manifest.json")
+    ap.add_argument("--suite", choices=("all", "complete_designs", "misc"), default="all")
     ap.add_argument("--only", help="Comma-separated benchmark IDs")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--timeout", type=int, default=600)
@@ -356,6 +412,8 @@ def main() -> None:
 
     data = json.loads(args.manifest.read_text())
     entries = data["benchmarks"]
+    if args.suite != "all":
+        entries = [e for e in entries if e.get("suite", "misc") == args.suite]
     if args.only:
         want = {x.strip() for x in args.only.split(",") if x.strip()}
         entries = [e for e in entries if e["id"] in want]
@@ -372,10 +430,13 @@ def main() -> None:
             cpu_seconds=args.cpu_seconds,
             memory_mb=args.memory_mb,
         )
-        status = "PASS" if rec["pass"] else f"FAIL({rec['rc']})"
-        print(f"[{idx:2d}/{len(entries)}] DONE  {entry['id']:24s} -> {status} ({rec['wall_s']:.2f}s, {rec['out_bytes']/1024:.1f} KB)", flush=True)
-        if not rec["pass"]:
-            print(f"       ERR ({entry['id']}): {rec['error'][:240]}", flush=True)
+        if rec["pass"]:
+            status = "PASS" if rec["expected_pass"] else "UNEXP_PASS"
+        else:
+            status = "UNEXP_FAIL" if rec["expected_pass"] else "EXP_FAIL"
+        print(f"[{idx:2d}/{len(entries)}] DONE  {entry['id']:26s} -> {status:10s} ({rec['wall_s']:.2f}s, {rec['out_bytes']/1024:.1f} KB)", flush=True)
+        if not rec["matched_expectation"]:
+            print(f"       MISMATCH ({entry['id']}): {rec['error'][:240]}", flush=True)
         return idx, rec
 
     results_by_idx: dict[int, dict[str, Any]] = {}
@@ -390,22 +451,29 @@ def main() -> None:
                 results_by_idx[idx] = rec
 
     results = [results_by_idx[i] for i in range(1, len(entries) + 1)]
-    if not args.only:
+    passed = sum(1 for r in results if r["pass"])
+    exp_pass_n = sum(1 for r in results if r["expected_pass"])
+    matched_n = sum(1 for r in results if r["matched_expectation"])
+    if not args.only and args.suite == "all":
         args.results.write_text(json.dumps({
-            "version": data.get("version", "cyclith-benchmarks-1"),
+            "version": data.get("version", "cyclith-benchmarks-2"),
             "engine": "cyclith",
             "mode": "mtrs",
             "jobs": args.jobs,
             "total_wall_s": round(time.monotonic() - t_all, 3),
             "total": len(results),
-            "passed": sum(1 for r in results if r["pass"]),
+            "expected_pass": exp_pass_n,
+            "passed": passed,
+            "matched_expectation": matched_n,
             "results": results,
         }, indent=2) + "\n")
         write_summary_md(results, args.summary)
         print(f"\nWrote {args.results} and {args.summary}")
-    passed = sum(1 for r in results if r["pass"])
-    print(f"CYCLITH (--emit-mtrs --kernel-check): {passed}/{len(results)} PASS in {time.monotonic() - t_all:.1f}s")
-    if passed != len(results):
+    print(
+        f"CYCLITH (--emit-mtrs --kernel-check): {passed}/{len(results)} PASS "
+        f"(expected {exp_pass_n}, matched {matched_n}/{len(results)}) in {time.monotonic() - t_all:.1f}s"
+    )
+    if matched_n != len(results):
         sys.exit(1)
 
 

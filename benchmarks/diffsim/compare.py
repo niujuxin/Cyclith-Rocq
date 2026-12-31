@@ -102,6 +102,8 @@ def compare_module(
 
     base: dict[str, Any] = {
         "id": cid,
+        "suite": entry.get("suite", "misc"),
+        "variant": entry.get("variant", "raw"),
         "top": entry["top"],
         "repo": entry["repo"],
         "category": entry["category"],
@@ -110,6 +112,8 @@ def compare_module(
         "polarity": entry.get("polarity"),
         "reset": entry.get("reset"),
         "reset_neg": bool(entry.get("reset_neg", False)),
+        "diffsim_expected_unsafe_x": bool(entry.get("diffsim_expected_unsafe_x", False)),
+        "diffsim_expected_missing_undriven": bool(entry.get("diffsim_expected_missing_undriven", False)),
         "num_input_ports": len(expected_in_ports),
         "num_output_ports": len(expected_out_ports),
         "output_bits_per_cycle": sum(
@@ -292,8 +296,25 @@ def compare_module(
     non_done_mismatch_count = non_done_cycles - non_done_matched
     ports_with_activity = sum(1 for vals in port_seen_vals.values() if len(vals) > 1)
 
+    non_done_statuses = {
+        k for k, v in (rocq.get("result_status_counts") or {}).items()
+        if k != "Done" and v > 0
+    }
+
     if clean_mismatch_count > 0:
         verdict = "FAIL"
+    elif (
+        entry.get("diffsim_expected_unsafe_x", False)
+        and non_done_cycles > 0
+        and non_done_statuses == {"Unsafe"}
+    ):
+        verdict = "PASS_FAIL_CLOSED_X"
+    elif (
+        entry.get("diffsim_expected_missing_undriven", False)
+        and non_done_cycles > 0
+        and non_done_statuses == {"Missing"}
+    ):
+        verdict = "PASS_FAIL_CLOSED_UNDRIVEN"
     elif clean_done_cycles == 0:
         verdict = "NO_DONE_CYCLES"
     elif post_non_done_mismatch_count > 0:
@@ -328,16 +349,79 @@ def compare_module(
     }
 
 
+def _write_diffsim_summary(payload: dict[str, Any], path: pathlib.Path) -> None:
+    totals = payload["summary"]
+    mods = payload["modules"]
+    lines = [
+        "# Multi-Cycle Differential Simulation Summary",
+        "",
+        (
+            f"100-cycle differential simulation comparing certified Cyclith `MTrs` modules "
+            f"(executed inside the Rocq kernel via `vm_compute`) against Verilator "
+            f"(`--x-initial 0 --x-assign 0`, pre-edge output sampling)."
+        ),
+        "",
+        (
+            f"- **Modules**: **{totals['modules_total']}** "
+            f"(`PASS`: **{totals['verdicts'].get('PASS', 0)}**, "
+            f"`PASS_FAIL_CLOSED_X`: **{totals['verdicts'].get('PASS_FAIL_CLOSED_X', 0)}**, "
+            f"`PASS_FAIL_CLOSED_UNDRIVEN`: **{totals['verdicts'].get('PASS_FAIL_CLOSED_UNDRIVEN', 0)}**)"
+        ),
+        (
+            f"- **Cycles**: **{totals['done_cycles']}/{totals['total_cycles']}** `Done` "
+            f"(clean matched: **{totals['clean_done_matched']}/{totals['clean_done_cycles']}**, "
+            f"mismatches: **{totals['clean_done_mismatches']}**)"
+        ),
+        (
+            f"- **Checks**: **{totals['total_port_checks']:,}** port checks, "
+            f"**{totals['total_bit_checks']:,}** bit checks, "
+            f"**{totals['active_output_ports']}/{totals['total_output_ports']}** active output ports"
+        ),
+        "",
+        "- `PASS_FAIL_CLOSED_X`: module executes an upstream `'bx` literal or out-of-bounds array index, so Rocq's fail-closed semantics returns `Unsafe` instead of silently coercing X to 0.",
+        "- `PASS_FAIL_CLOSED_UNDRIVEN`: module depends on an upstream undriven `output reg` (`clint.raddr_o`), so Rocq's fail-closed semantics returns `Missing`.",
+        "",
+    ]
+    for suite_name, title in [("complete_designs", "Complete Designs"), ("misc", "Misc Suite")]:
+        sub = [r for r in mods if r.get("suite") == suite_name]
+        if not sub:
+            continue
+        lines.extend([
+            f"## {title} ({len(sub)} Modules)",
+            "",
+            "| ID | Variant | Repo | Kind | Verdict | Done | CleanMatch | Active Ports | Eval (s) |",
+            "|---|---|---|:---:|---|---:|---:|---:|---:|",
+        ])
+        for r in sub:
+            kind = "SEQ" if r["sequential"] else "COMB"
+            tc = r.get("total_cycles", 0)
+            dc = r.get("done_cycles", 0)
+            cdc = r.get("clean_done_cycles", 0)
+            cdm = r.get("clean_done_matched", 0)
+            act = f"{r.get('ports_with_activity', 0)}/{r['num_output_ports']}"
+            es = f"{r['rocq_eval_s']:.2f}" if r.get("rocq_eval_s") is not None else "-"
+            lines.append(
+                f"| `{r['id']}` | `{r.get('variant', 'raw')}` | `{r['repo']}` | {kind} | "
+                f"{r['verdict']} | {dc}/{tc} | {cdm}/{cdc} | {act} | {es} |"
+            )
+        lines.append("")
+    path.write_text("\n".join(lines))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Differential comparison of Verilator vs certified Cyclith MTrs traces.")
+    ap.add_argument("--suite", choices=("all", "complete_designs", "misc"), default="all")
     ap.add_argument("--only", help="Comma-separated module IDs")
     ap.add_argument("--stim-dir", type=pathlib.Path, default=STIMULI_DIR)
     ap.add_argument("--rtl-dir", type=pathlib.Path, default=RTL_TRACES_DIR)
     ap.add_argument("--rocq-dir", type=pathlib.Path, default=ROCQ_TRACES_DIR)
     ap.add_argument("--out", type=pathlib.Path, default=RESULTS_PATH)
+    ap.add_argument("--summary", type=pathlib.Path, default=DIFFSIM_DIR / "SUMMARY.md")
     args = ap.parse_args()
 
-    manifest = json.loads(MANIFEST_PATH.read_text())["benchmarks"]
+    manifest = [e for e in json.loads(MANIFEST_PATH.read_text())["benchmarks"] if e.get("expected_pass", True)]
+    if args.suite != "all":
+        manifest = [e for e in manifest if e.get("suite", "misc") == args.suite]
     if args.only:
         want = {x.strip() for x in args.only.split(",") if x.strip()}
         manifest = [e for e in manifest if e["id"] in want]
@@ -374,9 +458,10 @@ def main() -> None:
         "summary": totals,
         "modules": per_module,
     }
-    if not args.only:
+    if not args.only and args.suite == "all":
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(payload, indent=2) + "\n")
+        _write_diffsim_summary(payload, args.summary)
 
     print(f"{'ID':26s} {'Kind':4s} {'Verdict':14s} {'Done':9s} {'CleanMatch':12s} {'Uniq':5s} {'Act':7s} {'Eval(s)':7s}")
     print("-" * 92)
@@ -406,7 +491,12 @@ def main() -> None:
         f"port_checks={totals['total_port_checks']} | "
         f"bit_checks={totals['total_bit_checks']}"
     )
-    if verdicts.get("PASS", 0) != len(per_module):
+    ok_total = (
+        verdicts.get("PASS", 0)
+        + verdicts.get("PASS_FAIL_CLOSED_X", 0)
+        + verdicts.get("PASS_FAIL_CLOSED_UNDRIVEN", 0)
+    )
+    if ok_total != len(per_module):
         sys.exit(1)
 
 
