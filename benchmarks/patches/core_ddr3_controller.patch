@@ -1,0 +1,19 @@
+--- core_ddr3_controller/ddr3_axi_pmem.v	2026-12-31 14:17:19.489165103 +0800
++++ core_ddr3_controller_fixed/ddr3_axi_pmem.v	2026-12-31 14:17:19.489165103 +0800
+@@ -170,6 +170,7 @@
+ 
+ // Round robin priority between read and write
+ wire write_prio_w   = ~prio_rd_q || !axi_arvalid_i;
++wire        awvalid_w;
+ wire read_prio_w    = prio_rd_q  || !awvalid_w;
+ 
+ always @ (posedge clk_i )
+@@ -228,7 +229,7 @@
+     awid_q    <= axi_awid_i;
+ end
+ 
+-wire        awvalid_w = axi_awvalid_i | awvalid_q;
++assign      awvalid_w = axi_awvalid_i | awvalid_q;
+ wire [31:0] awaddr_w  = awvalid_q ? awaddr_q : axi_awaddr_i;
+ wire [7:0]  awlen_w   = awvalid_q ? awlen_q  : axi_awlen_i;
+ wire [3:0]  awid_w    = awvalid_q ? awid_q   : axi_awid_i;

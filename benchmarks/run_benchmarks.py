@@ -362,17 +362,17 @@ def write_summary_md(results: list[dict[str, Any]], path: pathlib.Path) -> None:
 
     if cd:
         lines.extend([
-            "## Complete Designs (4 Repositories, 50 Raw Modules + Variants)",
+            "## Complete Designs (5 Repositories, 59 Raw Modules + Variants)",
             "",
             "| Repository | Variant | Passed / Total |",
             "|---|---|---:|",
         ])
         by_id = {r["id"]: r for r in cd}
         raw_cd = [r for r in cd if r.get("variant") == "raw"]
-        for repo in ["adam-maj/tiny-gpu", "olofk/serv", "liangkangnan/tinyriscv", "YosysHQ/picorv32"]:
+        for repo in ["adam-maj/tiny-gpu", "olofk/serv", "liangkangnan/tinyriscv", "YosysHQ/picorv32", "ultraembedded/core_ddr3_controller"]:
             sub_raw = [r for r in raw_cd if r["repo"] == repo]
             lines.append(f"| `{repo}` | raw | {sum(1 for r in sub_raw if r['pass'])}/{len(sub_raw)} |")
-            if repo == "adam-maj/tiny-gpu":
+            if repo in ("adam-maj/tiny-gpu", "ultraembedded/core_ddr3_controller"):
                 sub_fx = [by_id.get(r["id"] + "__ieee_fixed", r) for r in sub_raw]
                 lines.append(f"| `{repo}` | `ieee_fixed` | {sum(1 for r in sub_fx if r['pass'])}/{len(sub_fx)} |")
             if repo == "YosysHQ/picorv32":

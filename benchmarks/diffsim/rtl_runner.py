@@ -153,6 +153,34 @@ def generate_cpp_driver(
         "    return std::stoull(tok, nullptr, 16);",
         "}",
         "",
+        "static void read_wide_hex(std::ifstream& in, WData* words, int nwords, uint32_t top_mask) {",
+        "    std::string tok;",
+        "    if (!(in >> tok)) {",
+        '        std::cerr << "Unexpected EOF reading wide stimulus\\n";',
+        "        std::exit(2);",
+        "    }",
+        '    if (tok.size() >= 2 && tok[0] == \'0\' && (tok[1] == \'x\' || tok[1] == \'X\')) {',
+        "        tok = tok.substr(2);",
+        "    }",
+        "    for (int i = 0; i < nwords; ++i) words[i] = 0;",
+        "    int end = static_cast<int>(tok.size());",
+        "    for (int k = 0; k < nwords && end > 0; ++k) {",
+        "        int start = end > 8 ? end - 8 : 0;",
+        "        words[k] = static_cast<WData>(std::stoul(tok.substr(start, end - start), nullptr, 16));",
+        "        end = start;",
+        "    }",
+        "    words[nwords - 1] &= top_mask;",
+        "}",
+        "",
+        "static void write_wide_hex(std::ofstream& out, const WData* words, int nwords, uint32_t top_mask) {",
+        "    char prev_fill = out.fill('0');",
+        '    out << "0x" << std::hex << (words[nwords - 1] & top_mask);',
+        "    for (int k = nwords - 2; k >= 0; --k) {",
+        "        out << std::setw(8) << std::setfill('0') << static_cast<uint32_t>(words[k]);",
+        "    }",
+        "    out.fill(prev_fill);",
+        "}",
+        "",
         "int main(int argc, char** argv) {",
         "    auto ctx = std::make_unique<VerilatedContext>();",
         "    ctx->commandArgs(argc, argv);",
@@ -186,8 +214,13 @@ def generate_cpp_driver(
         pname = p["name"]
         vi = v_inputs[pname]
         if vi["kind"] == "W":
-            raise ValueError(f"Wide (>64b) port not yet handled: {top}.{pname} ({vi['width']}b)")
-        if vi["array_len"] is not None:
+            if vi["array_len"] is not None:
+                raise ValueError(f"Wide (>64b) array input not yet handled: {top}.{pname} ({vi['width']}b)")
+            w = vi["width"]
+            nwords = vi["words"]
+            top_mask = "0xFFFFFFFFU" if (w % 32 == 0) else f"((1U << {w % 32}) - 1U)"
+            lines.append(f"        read_wide_hex(fin, &top->{cpp_ident(pname)}[0], {nwords}, {top_mask});")
+        elif vi["array_len"] is not None:
             arr_len = vi["array_len"]
             mask = cpp_mask(vi["width"])
             cty = cpp_type(vi["kind"])
@@ -204,8 +237,16 @@ def generate_cpp_driver(
             pname = p["name"]
             vo = v_outputs[pname]
             if vo["kind"] == "W":
-                raise ValueError(f"Wide (>64b) output not yet handled: {top}.{pname} ({vo['width']}b)")
-            if vo["array_len"] is not None:
+                if vo["array_len"] is not None:
+                    raise ValueError(f"Wide (>64b) array output not yet handled: {top}.{pname} ({vo['width']}b)")
+                w = vo["width"]
+                nwords = vo["words"]
+                top_mask = "0xFFFFFFFFU" if (w % 32 == 0) else f"((1U << {w % 32}) - 1U)"
+                if not first:
+                    lines.append('        fout << " ";')
+                first = False
+                lines.append(f"        write_wide_hex(fout, &top->{cpp_ident(pname)}[0], {nwords}, {top_mask});")
+            elif vo["array_len"] is not None:
                 mask = cpp_mask(vo["width"])
                 for idx in range(vo["array_len"]):
                     sep = "" if first else ' << " "'

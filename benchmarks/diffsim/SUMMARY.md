@@ -2,14 +2,14 @@
 
 100-cycle differential simulation comparing certified Cyclith `MTrs` modules (executed inside the Rocq kernel via `vm_compute`) against Verilator (`--x-initial 0 --x-assign 0`, pre-edge output sampling).
 
-- **Modules**: **66** (`PASS`: **60**, `PASS_FAIL_CLOSED_X`: **4**, `PASS_FAIL_CLOSED_UNDRIVEN`: **2**)
-- **Cycles**: **6112/6600** `Done` (clean matched: **6000/6000**, mismatches: **0**)
-- **Checks**: **40,000** port checks, **410,200** bit checks, **342/431** active output ports
+- **Modules**: **75** (`PASS`: **69**, `PASS_FAIL_CLOSED_X`: **4**, `PASS_FAIL_CLOSED_UNDRIVEN`: **2**)
+- **Cycles**: **7012/7500** `Done` (clean matched: **6900/6900**, mismatches: **0**)
+- **Checks**: **51,400** port checks, **522,200** bit checks, **420/545** active output ports
 
 - `PASS_FAIL_CLOSED_X`: module executes an upstream `'bx` literal or out-of-bounds array index, so Rocq's fail-closed semantics returns `Unsafe` instead of silently coercing X to 0.
 - `PASS_FAIL_CLOSED_UNDRIVEN`: module depends on an upstream undriven `output reg` (`clint.raddr_o`), so Rocq's fail-closed semantics returns `Missing`.
 
-## Complete Designs (44 Modules)
+## Complete Designs (53 Modules)
 
 | ID | Variant | Repo | Kind | Verdict | Done | CleanMatch | Active Ports | Eval (s) |
 |---|---|---|:---:|---|---:|---:|---:|---:|
@@ -57,6 +57,15 @@
 | `p32_axi_adapter` | `raw` | `YosysHQ/picorv32` | SEQ | PASS | 100/100 | 100/100 | 12/13 | 1.12 |
 | `p32_core__v4_adapted` | `v4_adapted` | `YosysHQ/picorv32` | SEQ | PASS | 100/100 | 100/100 | 8/18 | 21.82 |
 | `p32_pcpi_div__v4_adapted` | `v4_adapted` | `YosysHQ/picorv32` | SEQ | PASS | 100/100 | 100/100 | 0/4 | 0.75 |
+| `ddr3_ddr3_axi__ieee_fixed` | `ieee_fixed` | `ultraembedded/core_ddr3_controller` | SEQ | PASS | 100/100 | 100/100 | 6/24 | 52.90 |
+| `ddr3_ddr3_axi_pmem__ieee_fixed` | `ieee_fixed` | `ultraembedded/core_ddr3_controller` | SEQ | PASS | 100/100 | 100/100 | 14/16 | 14.24 |
+| `ddr3_ddr3_axi_pmem_fifo` | `raw` | `ultraembedded/core_ddr3_controller` | SEQ | PASS | 100/100 | 100/100 | 3/3 | 0.60 |
+| `ddr3_ddr3_axi_retime` | `raw` | `ultraembedded/core_ddr3_controller` | SEQ | PASS | 100/100 | 100/100 | 27/27 | 4.81 |
+| `ddr3_ddr3_axi_retime_fifo` | `raw` | `ultraembedded/core_ddr3_controller` | SEQ | PASS | 100/100 | 100/100 | 3/3 | 0.61 |
+| `ddr3_ddr3_core` | `raw` | `ultraembedded/core_ddr3_controller` | SEQ | PASS | 100/100 | 100/100 | 5/19 | 8.53 |
+| `ddr3_ddr3_fifo` | `raw` | `ultraembedded/core_ddr3_controller` | SEQ | PASS | 100/100 | 100/100 | 3/3 | 0.60 |
+| `ddr3_ddr3_dfi_seq` | `raw` | `ultraembedded/core_ddr3_controller` | SEQ | PASS | 100/100 | 100/100 | 14/16 | 4.07 |
+| `ddr3_ddr3_dfi_fifo` | `raw` | `ultraembedded/core_ddr3_controller` | SEQ | PASS | 100/100 | 100/100 | 3/3 | 1.26 |
 
 ## Misc Suite (22 Modules)
 
