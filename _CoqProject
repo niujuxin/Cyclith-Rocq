@@ -179,6 +179,12 @@ theories/Runtime/Composition/CompositionDefs.v
 theories/Runtime/Composition/EdgeFuel.v
 theories/Runtime/Composition/FlatHeight.v
 theories/Runtime/Composition/Composition.v
+theories/Runtime/Event/EventState.v
+theories/Runtime/Event/DriverFootprints.v
+theories/Runtime/Event/Scheduler.v
+theories/Runtime/Event/Confluence.v
+theories/Runtime/Event/Simulation.v
+theories/Runtime/Event/Equivalence.v
 theories/Runtime/Runtime.v
 tests/unit/IR/Structure.v
 tests/unit/IR/Induction.v
@@ -212,3 +218,4 @@ tests/unit/Runtime/EdgePhase.v
 tests/unit/Runtime/Indexed.v
 tests/unit/Runtime/MaskedActivation.v
 tests/unit/Runtime/SubTables.v
+tests/unit/Runtime/EventSchedulingTests.v
