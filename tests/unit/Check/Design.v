@@ -68,3 +68,49 @@ Proof. apply checkPackage_sound. reflexivity. Qed.
 Example absent_import : checkPackage globals (PkgId 0)
   (pkg [Build_PackageImport (PkgId 9) true [] written]) = false.
 Proof. reflexivity. Qed.
+
+(* P1-8 regression: continuous driver targeting a ModuleScope LocalAutomatic
+   (AutomaticLifetime) symbol is rejected by driverb / checkWF. *)
+Definition autoLocalSym := Build_Symbol "auto_v"%string pass_type pass_scope here
+  (DefId 1) LocalAutomatic NoNet AutomaticLifetime None written.
+Definition autoCont := Build_Continuous (dest 2 0) inputBit (ann 30).
+Definition autoTargetInst := Build_InstanceEntry (DefId 0) None pass_scope written "top"%string
+  [] [PtId 0; PtId 1] [] [SymId 0; SymId 1; SymId 2]
+  [ContinuousItem (Build_Continuous (dest 1 0) inputBit (ann 31));
+   ContinuousItem autoCont] [] [].
+Definition autoTargetDesign := Build_TypedDesign
+  (type_table pass_core) []
+  ((SymId 2, autoLocalSym) :: symbol_table pass_core)
+  [(pass_scope, Build_Scope ModuleScope here None None [SymId 0; SymId 1; SymId 2] None written)]
+  (definition_table pass_core) [] [] []
+  (port_table pass_core)
+  [(pass_owner, autoTargetInst)]
+  (design_roots pass_core).
+Example continuous_local_auto_driver_rejected :
+  driverb autoTargetDesign here (dest 2 0) pass_type = false.
+Proof. reflexivity. Qed.
+Example continuous_local_auto_wf_rejected :
+  checkWF autoTargetDesign = false.
+Proof. reflexivity. Qed.
+
+(* P1-9 regression: two distinct PortInput ports on one instance sharing
+   the same port_internal symbol are rejected by checkInstance / checkWF. *)
+Definition dupPortInst := Build_InstanceEntry (DefId 0) None pass_scope written "top"%string
+  [] [PtId 0; PtId 1; PtId 2] [] [SymId 0; SymId 1]
+  [ContinuousItem (Build_Continuous (dest 1 0) inputBit (ann 32))] [] [].
+Definition dupPortDesign := Build_TypedDesign
+  (type_table pass_core) []
+  (symbol_table pass_core)
+  (scope_table pass_core)
+  (definition_table pass_core) [] [] []
+  ((PtId 2, pass_port "a2"%string PortInput (SymId 0)) :: port_table pass_core)
+  [(pass_owner, dupPortInst)]
+  (design_roots pass_core).
+Example duplicate_port_internal_instance_rejected :
+  checkInstance dupPortDesign pass_owner dupPortInst = false.
+Proof. reflexivity. Qed.
+Example duplicate_port_internal_wf_rejected :
+  checkWF dupPortDesign = false.
+Proof. reflexivity. Qed.
+Print Assumptions continuous_local_auto_driver_rejected.
+Print Assumptions duplicate_port_internal_instance_rejected.

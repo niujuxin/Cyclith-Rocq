@@ -9,7 +9,7 @@ Require Import Cyclith.Runtime.Trace.SelectorConstancy.
 Import ListNotations.
 Local Open Scope Z_scope.
 
-(* Direct masked target-shape lemmas. *)
+(* Direct masked target-shape lemmas (replaces legacy Proofs.Assignment.target_shape). *)
 Lemma resolved_partial_shape d owner run env x a :
   resolvePartialTarget d owner run env x = Done a ->
   shapeOf d (targetType x) = Some (addressLayout a).
@@ -241,7 +241,7 @@ Proof.
   - apply next_done in E. destruct E as [w [U E]]. apply next_done in E.
     destruct E as [u [G [= <-]]]. cbn [addressLayout] in L. subst out.
     destruct F as [Y [_ [_ [base [B J]]]]].
-    assert (TY : WFTarget d o y base) by (split; assumption).
+    assert (TY : WFTarget d o y base) by (split; [exact (writeAtom_writePath _ _ _ Y)|exact B]).
     pose proof (target_type_layout _ _ _ TY) as A.
     pose proof (target_shape d owner run env o y base b (proj1 (proj1 W)) TY R) as V. subst base.
     eapply trace_below; [exact (IH _ b TY R)| |].
@@ -254,7 +254,8 @@ Proof.
       now rewrite (shape_exact _ _ A).
   - apply next_done in E. destruct E as [u [G [= <-]]]. cbn [addressLayout] in L. subst out.
     destruct l as [p|]; [|now destruct F as [_ [_ []]]].
-    destruct F as [Y [_ [[q B] M]]]. assert (TY : WFTarget d o y (Packed q)) by (split; assumption).
+    destruct F as [Y [_ [[q B] M]]].
+    assert (TY : WFTarget d o y (Packed q)) by (split; [exact (writeAtom_writePath _ _ _ Y)|exact B]).
     pose proof (target_shape d owner run env o y (Packed q) b (proj1 (proj1 W)) TY R) as V.
     pose proof (proj1 (field_exact _ _ _) G) as [f [r [_ [_ ->]]]].
     destruct (field_bounds _ _ _ _ _ _ (target_type_layout _ _ _ TY) M G) as [N [O P]].
@@ -292,7 +293,7 @@ Proof.
   - apply next_done in E. destruct E as [w [U E]]. apply next_done in E.
     destruct E as [u [G [= <-]]]. cbn [addressLayout] in L. subst out.
     destruct F as [Y [_ [_ [base [B J]]]]].
-    assert (TY : WFTarget d o y base) by (split; assumption).
+    assert (TY : WFTarget d o y base) by (split; [exact (writeAtom_writePath _ _ _ Y)|exact B]).
     pose proof (target_type_layout _ _ _ TY) as A.
     pose proof (target_shape d owner run env o y base b (proj1 (proj1 W)) TY R) as V. subst base.
     unfold selectAccess. eapply trace_below; [exact (IH _ b TY R)| |].
@@ -303,7 +304,8 @@ Proof.
       assert (v=u) by congruence. now subst v.
   - apply next_done in E. destruct E as [u [G [= <-]]]. cbn [addressLayout] in L. subst out.
     destruct l as [p|]; [|now destruct F as [_ [_ []]]].
-    destruct F as [Y [_ [[q B] M]]]. assert (TY : WFTarget d o y (Packed q)) by (split; assumption).
+    destruct F as [Y [_ [[q B] M]]].
+    assert (TY : WFTarget d o y (Packed q)) by (split; [exact (writeAtom_writePath _ _ _ Y)|exact B]).
     pose proof (target_shape d owner run env o y (Packed q) b (proj1 (proj1 W)) TY R) as V.
     pose proof (proj1 (field_exact _ _ _) G) as [f [r [_ [_ ->]]]].
     destruct (field_bounds _ _ _ _ _ _ (target_type_layout _ _ _ TY) M G) as [N [O P]].

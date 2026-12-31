@@ -44,25 +44,42 @@ Proof.
 Qed.
 
 (* An index is an expression, never a second destination (§4.9.4).
-   Concatenation overlap is a separate obligation on resolved addresses. *)
+   Concatenation overlap is a separate obligation on resolved addresses.
+   IEEE 1800-2023 A.8.5 forbids concatenation as the base of a select or
+   member target. *)
+Fixpoint WriteAtom (l : LValue) : Prop := match l with
+  | LSymbol _ i => WriteLeaf i
+  | LSelect _ x _ | LMember _ x _ => WriteAtom x
+  | LConcat _ _ => False end.
+Fixpoint atomb (l : LValue) : bool := match l with
+  | LSymbol _ i => leafb i
+  | LSelect _ x _ | LMember _ x _ => atomb x
+  | LConcat _ _ => false end.
+Lemma atomb_sound l : atomb l = true -> WriteAtom l.
+Proof.
+  induction l; cbn [atomb WriteAtom]; auto using leafb_sound; discriminate.
+Qed.
+
 Fixpoint WritePath (l : LValue) : Prop := match l with
   | LSymbol _ i => WriteLeaf i
-  | LSelect _ x _ | LMember _ x _ => WritePath x
+  | LSelect _ x _ | LMember _ x _ => WriteAtom x
   | LConcat _ xs => WritePaths xs end
 with WritePaths (xs : LValueSeq) : Prop := match xs with
   | LNil => True
   | LCons x rest => WritePath x /\ WritePaths rest end.
 Fixpoint pathb (l : LValue) : bool := match l with
   | LSymbol _ i => leafb i
-  | LSelect _ x _ | LMember _ x _ => pathb x
+  | LSelect _ x _ | LMember _ x _ => atomb x
   | LConcat _ xs => pathsb xs end
 with pathsb (xs : LValueSeq) : bool := match xs with
   | LNil => true
   | LCons x rest => pathb x && pathsb rest end.
+Lemma writeAtom_writePath l : WriteAtom l -> WritePath l.
+Proof. destruct l; cbn [WriteAtom WritePath]; tauto. Qed.
 Lemma pathb_sound l : pathb l = true -> WritePath l.
 Proof.
   induction l using LValue_mut with (P0 := fun xs => pathsb xs = true -> WritePaths xs);
-    cbn [pathb pathsb WritePath WritePaths]; auto using leafb_sound.
+    cbn [pathb pathsb WritePath WritePaths]; auto using leafb_sound, atomb_sound.
   rewrite andb_true_iff. tauto.
 Qed.
 

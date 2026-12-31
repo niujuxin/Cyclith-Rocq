@@ -2,7 +2,7 @@ Require Import CyclithTests.Check.BoundedLoopFixtures.
 Import ListNotations BoundedLoopFixtures.
 Local Open Scope N_scope.
 
-(* The FIFO_DEPTH=2 ownership oracle, including the
+(* The FIFO_DEPTH=2 ownership oracle from ROUTE_B1_PLAN, including the
    easily-misclassified final fifo_valid_hw element. *)
 Example fifo_payload_ownership :
   map (fun n => (lanes fifo true n, lanes fifo false n)) payloads =
@@ -91,3 +91,35 @@ Definition prefixFallback := ascending 4 1 (forLoop 5 0
 Example fallback_preserves_static_enclosing_prefix : bodyWrites (design []) false
   (snd (process 0 true prefixFallback)) = [BitsOf (SymId 6) 0 3].
 Proof. vm_compute. reflexivity. Qed.
+
+(* P1-7 regressions: 16-statement SBlock and 16-arm SCase preserve budget
+   across non-loop prefix statements/arms and still expand a trailing loop. *)
+Definition straight16_then_loop :=
+  block (repeat (SNull (ann 0)) 16 ++ [ascending 4 2 writeI]).
+Example block_16_expands_trailing_loop :
+  bodyWrites (design []) false (snd (loopWriter straight16_then_loop)) =
+  [BitsOf (SymId 10) 0 1; BitsOf (SymId 10) 1 2].
+Proof. vm_compute. reflexivity. Qed.
+Example block_16_disjoint_drivers :
+  checkDrivers (pair straight16_then_loop) = Ok.
+Proof. vm_compute. reflexivity. Qed.
+
+Fixpoint caseArmsWithTail (n : nat) (tail : CaseArmSeq) : CaseArmSeq :=
+  match n with
+  | O => tail
+  | S k => CACons (ann 0)
+      (Build_NonEmpty _ (ValueLabel (integer (Z.of_nat k))) [])
+      (SNull (ann 0)) (caseArmsWithTail k tail)
+  end.
+Definition case16_then_loop :=
+  SCase (ann 0) ExactCase NoQualifier (read indexT 3)
+    (caseArmsWithTail 15 (CADefault (ann 0) (ascending 4 2 writeI) CANil)).
+Example case_16_expands_trailing_loop :
+  bodyWrites (design []) false (snd (loopWriter case16_then_loop)) =
+  [BitsOf (SymId 10) 0 1; BitsOf (SymId 10) 1 2].
+Proof. vm_compute. reflexivity. Qed.
+Example case_16_disjoint_drivers :
+  checkDrivers (pair case16_then_loop) = Ok.
+Proof. vm_compute. reflexivity. Qed.
+Print Assumptions block_16_disjoint_drivers.
+Print Assumptions case_16_disjoint_drivers.

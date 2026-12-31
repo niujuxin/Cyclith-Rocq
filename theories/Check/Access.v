@@ -113,7 +113,7 @@ Proof.
   - split; [discriminate|tauto].
 Qed.
 
-(* Contextual site-plan interface: syntactic sites are never replaced by evaluated statements.
+(* B1-1 interface: syntactic sites are never replaced by evaluated statements.
    A plan decorates them with constant environments. None means that the entire
    attempted expansion was discarded, not that a partial prefix was proved.
    The caller retains its enclosing environment on that fallback. *)
@@ -306,8 +306,8 @@ Definition writesIn l := flat_map (fun a => match baseSpan a with
 Definition indicesIn l := flat_map operands (targetsIn l).
 End ContextualFootprint.
 
-(* Runtime/Trace contextual-plan bridge interface:
-   - uncontextualized sites/seqSites/armSites, access/targets/reads/writes remain unchanged.
+(* Runtime/Trace B1-1 bridge interface:
+   - legacy sites/seqSites/armSites, access/targets/reads/writes remain unchanged.
    - accessIn/targetsIn/readsIn/writesIn/indicesIn take (d, Env) and reuse
      runWindow/locate. Frozen prefixes cannot narrow again.
    - contextSites below returns (Site * list Env); its first projection is
@@ -337,6 +337,30 @@ Definition contextSiteWrites d (blockingOnly : bool) (site : Site) e := match si
   | Store Nonblocking l => if blockingOnly then [] else writesIn d e l
   | _ => [] end.
 
+(* Count syntactic loop nodes so straight-line sequences and non-loop branches
+   do not halve the remaining loop expansion budget. *)
+Fixpoint loopCountStmt (s : Stmt) : nat := match s with
+  | SBlock _ _ _ xs => loopCountSeq xs
+  | SIf _ _ _ y no => (loopCountStmt y + match no with Some z => loopCountStmt z | None => 0 end)%nat
+  | SCase _ _ _ _ arms => loopCountArms arms
+  | SFor _ _ init _ step body => S (loopCountSeq init + loopCountSeq step + loopCountStmt body)%nat
+  | SForeach _ _ _ _ body | SRepeat _ _ body => S (loopCountStmt body)
+  | _ => 0%nat end
+with loopCountSeq (xs : StmtSeq) : nat := match xs with
+  | SNil => 0%nat
+  | SCons s tail => (loopCountStmt s + loopCountSeq tail)%nat end
+with loopCountArms arms : nat := match arms with
+  | CANil => 0%nat
+  | CADefault _ s tail | CACons _ _ s tail => (loopCountStmt s + loopCountArms tail)%nat end.
+
+Definition splitBudget (remaining c1 c2 : nat) : nat * nat :=
+  match c1, c2 with
+  | O, _ | _, O => (remaining, remaining)
+  | _, _ =>
+      let b1 := N.to_nat (N.div (N.of_nat remaining * N.of_nat c1) (N.of_nat (c1 + c2)%nat)) in
+      (b1, (remaining - b1)%nat)
+  end.
+
 (* Recursion fuel bounds the whole expansion tree: a loop divides its remaining
    allowance among its iterations, rather than resetting the cap for children.
    Sequence transfer is restricted to deterministic local headers; everything
@@ -351,8 +375,10 @@ Fixpoint rawContextSites d (fuel budget : nat) e s : list ContextSite :=
     | SDeclare _ i _ => decorate (forgetLocal e i) s
     | SIf _ _ x y no =>
         let safe := stableContext e s in
-        (Observe x,[safe]) :: (rawContextSites d n (Nat.div remaining 2) safe y ++
-          match no with Some z => rawContextSites d n (Nat.div remaining 2) safe z | _ => [] end)
+        let '(b1, b2) := splitBudget remaining (loopCountStmt y)
+          (match no with Some z => loopCountStmt z | None => 0 end) in
+        (Observe x,[safe]) :: (rawContextSites d n b1 safe y ++
+          match no with Some z => rawContextSites d n b2 safe z | _ => [] end)
     | SCase _ _ _ x arms =>
         let safe := stableContext e s in
         (Observe x,[safe]) :: contextArmSites d n remaining safe arms
@@ -367,7 +393,7 @@ Fixpoint rawContextSites d (fuel budget : nat) e s : list ContextSite :=
             | None => fallback
             | Some tests =>
               let active := firstn (Nat.pred (List.length tests)) tests in
-              let allowance := Nat.div (remaining - List.length active) (S (2 * List.length active)) in
+              let allowance := N.to_nat (N.div (N.of_nat (remaining - List.length active)) (N.of_nat (S (2 * List.length active)))) in
               contextSeqSites d n allowance (stableContext e body) init ++
               map (fun site => (site,tests)) (match stop with Some x => [Observe x] | _ => [] end) ++
               mergeContexts (seqSites step)
@@ -382,7 +408,7 @@ Fixpoint rawContextSites d (fuel budget : nat) e s : list ContextSite :=
           | Some i => [i] | None => [] end) dims in
         if avoids vars (mutatedSymbols body) && noEarlyReturn body && N.leb (visits dims) (N.of_nat remaining) then
           let runs := map (fun j => match visit d dims (N.of_nat j) (stableContext e body) with
-            | Some mid => rawContextSites d n (Nat.div (remaining - N.to_nat (visits dims)) (S (N.to_nat (visits dims)))) mid body
+            | Some mid => rawContextSites d n (N.to_nat (N.div (N.of_nat (remaining - N.to_nat (visits dims))) (N.of_nat (S (N.to_nat (visits dims)))))) mid body
             | None => decorate safe body end) (seq 0 (N.to_nat (visits dims))) in
           (Observe x,[safe]) :: mergeContexts (sites body) runs
         else decorate safe s
@@ -392,7 +418,7 @@ Fixpoint rawContextSites d (fuel budget : nat) e s : list ContextSite :=
         | Done v => match asIndex d (exprType x) v with
           | Done count => if noEarlyReturn body && N.leb (Z.to_N count) (N.of_nat remaining) then
               (Observe x,[safe]) :: mergeContexts (sites body)
-                (repeat (rawContextSites d n (Nat.div (remaining - N.to_nat (Z.to_N count)) (S (N.to_nat (Z.to_N count)))) safe body)
+                (repeat (rawContextSites d n (N.to_nat (N.div (N.of_nat (remaining - N.to_nat (Z.to_N count))) (N.of_nat (S (N.to_nat (Z.to_N count)))))) safe body)
                   (N.to_nat (Z.to_N count)))
             else decorate safe s
           | _ => decorate safe s end
@@ -405,9 +431,11 @@ with contextSeqSites d (fuel budget : nat) e xs : list ContextSite :=
   | O => map (fun site => (site,[forgetSymbols e (mutatedSeq xs)])) (seqSites xs)
   | S remaining => match xs with
     | SNil => []
-    | SCons s tail => rawContextSites d n (Nat.div remaining 2) e s ++ contextSeqSites d n (Nat.div remaining 2)
-        (match contextHeader d e s with
-          | Some mid => mid | None => stableContext e s end) tail end end end
+    | SCons s tail =>
+        let '(b1, b2) := splitBudget remaining (loopCountStmt s) (loopCountSeq tail) in
+        rawContextSites d n b1 e s ++ contextSeqSites d n b2
+          (match contextHeader d e s with
+            | Some mid => mid | None => stableContext e s end) tail end end end
 with contextArmSites d (fuel budget : nat) e arms : list ContextSite :=
   match fuel with
   | O => map (fun site => (site,[forgetSymbols e (mutatedArms arms)])) (armSites arms)
@@ -415,11 +443,14 @@ with contextArmSites d (fuel budget : nat) e arms : list ContextSite :=
   | O => map (fun site => (site,[forgetSymbols e (mutatedArms arms)])) (armSites arms)
   | S remaining => match arms with
     | CANil => []
-    | CADefault _ s tail => rawContextSites d n (Nat.div remaining 2) e s ++ contextArmSites d n (Nat.div remaining 2) e tail
+    | CADefault _ s tail =>
+        let '(b1, b2) := splitBudget remaining (loopCountStmt s) (loopCountArms tail) in
+        rawContextSites d n b1 e s ++ contextArmSites d n b2 e tail
     | CACons _ ls s tail =>
+        let '(b1, b2) := splitBudget remaining (loopCountStmt s) (loopCountArms tail) in
         map (fun site => (site,[e])) (flat_map (fun l => match l with
           | ValueLabel x => [Observe x] | _ => [] end) (items ls)) ++
-        rawContextSites d n (Nat.div remaining 2) e s ++ contextArmSites d n (Nat.div remaining 2) e tail end end end.
+        rawContextSites d n b1 e s ++ contextArmSites d n b2 e tail end end end.
 Theorem rawContextSites_syntax d fuel :
   (forall budget e s, forgetContexts (rawContextSites d fuel budget e s) = sites s) /\
   (forall budget e xs, forgetContexts (contextSeqSites d fuel budget e xs) = seqSites xs) /\

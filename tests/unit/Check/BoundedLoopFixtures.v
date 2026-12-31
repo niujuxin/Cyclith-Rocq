@@ -1,6 +1,6 @@
-(* Self-contained typed-IR fixtures, independent of Slang and CPUs.
-   These intentionally exercise driver/race subchecks directly; initialization
-   and partial-value runtime semantics are tested separately. *)
+(* Route B1-1: self-contained typed-IR fixtures, independent of Slang and CPUs.
+   These intentionally exercise driver/race subchecks directly: initialization
+   and partial-value runtime semantics belong to B1-2, not this gate. *)
 Require Export Cyclith.Check.Check.
 Require Export CyclithTests.IR.Structure.
 Import ListNotations.

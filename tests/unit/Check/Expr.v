@@ -1,5 +1,6 @@
 Require Import Cyclith.IR.IR.
 Require Import Cyclith.Check.Core.Expr.
+Require Import Cyclith.Activation.Spec.Operators.
 Require Import CyclithTests.IR.Structure.
 Require Import CyclithTests.Check.Layout.
 Import ListNotations.
@@ -97,3 +98,99 @@ Proof. reflexivity. Qed.
 Example signing_in_call : inferPacked callDesign (invoke 0 (singleArg
   (builtin 1 SigningUnsigned (builtin 3 SigningSigned (widen 1))))) = Some (info 1).
 Proof. reflexivity. Qed.
+
+(* P1-6 regression: 2D packed-array TyEnum unwraps its base type for select,
+   producing 4-bit element width matching Activation's Spec/Operators.dimension. *)
+Definition enum2d := fixture (entry 6 (TyEnum (DefId 0) (TyId 5) (info 8)
+  (Build_NonEmpty _ (Build_EnumMember (SymId 0) "E0"%string (repeat Bit0 8) written) [])) ::
+  type_table matrix) [].
+Example enum_2d_select_4bit :
+  PackedExpr enum2d (ESelect (ea 4 (TyId 1)) (widen 6) (ElementIndex inputBit)) (info 4).
+Proof. apply inferPacked_sound. reflexivity. Qed.
+Example enum_2d_select_1bit_rejected :
+  inferPacked enum2d (ESelect (ea 4 (TyId 0)) (widen 6) (ElementIndex inputBit)) = None.
+Proof. reflexivity. Qed.
+Example enum_2d_matches_activation :
+  dimension enum2d (List.length (type_table enum2d)) (TyId 6) =
+    Some (Build_DeclRange 1%Z 0%Z, 4%positive) /\
+  elementOf enum2d (TyId 6) (info 8) = Some (info 4).
+Proof. split; reflexivity. Qed.
+Print Assumptions enum_2d_select_4bit.
+Print Assumptions enum_2d_matches_activation.
+
+(* Signed enum alias over logic signed [3:0] selects an unsigned 1-bit element
+   (matching Slang v9.1 packed_selection.sv). *)
+Definition signedBitInfo := Build_PackedInfo 1 Signed DeclaredFourState.
+Definition signedVecInfo := Build_PackedInfo 4 Signed DeclaredFourState.
+Definition enumAliasSigned := fixture
+  (entry 10 (TyAlias (DefId 0) (TyId 9)) ::
+   entry 9 (TyEnum (DefId 0) (TyId 8) signedVecInfo
+     (Build_NonEmpty _ (Build_EnumMember (SymId 0) "ZERO"%string (repeat Bit0 4) written) [])) ::
+   entry 8 (TyPackedArray (Build_DeclRange 3%Z 0%Z) (TyId 7) signedVecInfo) ::
+   entry 7 (TyIntegral (Build_AtomicIntegralInfo AtomLogic signedBitInfo)) ::
+   type_table matrix) [].
+Example enum_signed_alias_select_unsigned_bit :
+  PackedExpr enumAliasSigned
+    (ESelect (ea 4 (TyId 0)) (widen 10) (ElementIndex inputBit)) (info 1) /\
+  elementOf enumAliasSigned (TyId 10) signedVecInfo = Some (info 1).
+Proof. split; [apply inferPacked_sound; reflexivity|reflexivity]. Qed.
+Print Assumptions enum_signed_alias_select_unsigned_bit.
+
+(* P1-1 regression: 1-bit scalar-base TyEnum (logic/bit/reg/logic signed)
+   admits bit-select and part-select, while bare 1-bit scalars remain rejected. *)
+Definition enum1bit := fixture
+  (entry 10 (TyEnum (DefId 0) (TyId 0) (info 1)
+     (Build_NonEmpty _ (Build_EnumMember (SymId 0) "A0"%string [Bit0] written) [])) ::
+   entry 11 (TyIntegral (Build_AtomicIntegralInfo AtomBit bitInfo2)) ::
+   entry 12 (TyEnum (DefId 0) (TyId 11) bitInfo2
+     (Build_NonEmpty _ (Build_EnumMember (SymId 0) "B0"%string [Bit0] written) [])) ::
+   entry 13 (TyIntegral (Build_AtomicIntegralInfo AtomReg (info 1))) ::
+   entry 14 (TyEnum (DefId 0) (TyId 13) (info 1)
+     (Build_NonEmpty _ (Build_EnumMember (SymId 0) "R0"%string [Bit0] written) [])) ::
+   entry 15 (TyIntegral (Build_AtomicIntegralInfo AtomLogic signedBitInfo)) ::
+   entry 16 (TyEnum (DefId 0) (TyId 15) signedBitInfo
+     (Build_NonEmpty _ (Build_EnumMember (SymId 0) "S0"%string [Bit0] written) [])) ::
+   type_table arithmetic) [].
+Example enum_1bit_scalar_selects :
+  PackedExpr enum1bit (ESelect (ea 4 (TyId 0)) (widen 10) (ElementIndex inputBit)) (info 1) /\
+  PackedExpr enum1bit (ESelect (ea 4 (TyId 0)) (widen 10) (FixedPart (Build_DeclRange 0%Z 0%Z))) (info 1) /\
+  PackedExpr enum1bit (ESelect (ea 4 (TyId 0)) (widen 10) (IndexedPartUp inputBit 1)) (info 1) /\
+  PackedExpr enum1bit (ESelect (ea 4 (TyId 11)) (widen 12) (ElementIndex inputBit)) bitInfo2 /\
+  PackedExpr enum1bit (ESelect (ea 4 (TyId 0)) (widen 14) (ElementIndex inputBit)) (info 1) /\
+  PackedExpr enum1bit (ESelect (ea 4 (TyId 0)) (widen 16) (ElementIndex inputBit)) (info 1) /\
+  inferPacked enum1bit (ESelect (ea 4 (TyId 0)) inputBit (ElementIndex inputBit)) = None /\
+  inferPacked enum1bit (ESelect (ea 4 (TyId 11)) (widen 11) (ElementIndex inputBit)) = None /\
+  inferPacked enum1bit (ESelect (ea 4 (TyId 0)) (widen 13) (ElementIndex inputBit)) = None.
+Proof.
+  repeat match goal with |- _ /\ _ => split end;
+    try (apply inferPacked_sound; reflexivity); reflexivity.
+Qed.
+Print Assumptions enum_1bit_scalar_selects.
+
+(* P1-2 regression: packed arrays of signed typedefs, enums, and packed structs
+   preserve element signedness, while direct signed packed arrays strip it. *)
+Definition signedArr8Info := Build_PackedInfo 8 Signed DeclaredFourState.
+Definition signedElemArrays := fixture
+  (entry 20 (TyIntegral (Build_AtomicIntegralInfo AtomLogic signedBitInfo)) ::
+   entry 21 (TyPackedArray (Build_DeclRange 3%Z 0%Z) (TyId 20) signedVecInfo) ::
+   entry 22 (TyAlias (DefId 0) (TyId 21)) ::
+   entry 23 (TyPackedArray (Build_DeclRange 1%Z 0%Z) (TyId 22) signedArr8Info) ::
+   entry 24 (TyEnum (DefId 0) (TyId 21) signedVecInfo
+     (Build_NonEmpty _ (Build_EnumMember (SymId 0) "E0"%string (repeat Bit0 4) written) [])) ::
+   entry 25 (TyPackedArray (Build_DeclRange 1%Z 0%Z) (TyId 24) signedArr8Info) ::
+   entry 26 (TyPackedStruct (DefId 0) (Build_NonEmpty _ (FldId 0) []) signedVecInfo) ::
+   entry 27 (TyPackedArray (Build_DeclRange 1%Z 0%Z) (TyId 26) signedArr8Info) ::
+   entry 28 (TyPackedArray (Build_DeclRange 1%Z 0%Z) (TyId 21) signedArr8Info) ::
+   type_table arithmetic)
+  [(FldId 0, Build_FieldDecl (TyId 26) "v"%string (TyId 1) 0 0 org)].
+Example packed_array_signed_element_preserves_sign :
+  PackedExpr signedElemArrays (ESelect (ea 4 (TyId 22)) (widen 23) (ElementIndex inputBit)) signedVecInfo /\
+  PackedExpr signedElemArrays (ESelect (ea 4 (TyId 24)) (widen 25) (ElementIndex inputBit)) signedVecInfo /\
+  PackedExpr signedElemArrays (ESelect (ea 4 (TyId 26)) (widen 27) (ElementIndex inputBit)) signedVecInfo /\
+  PackedExpr signedElemArrays (ESelect (ea 4 (TyId 1)) (widen 28) (ElementIndex inputBit)) (info 4) /\
+  inferPacked signedElemArrays (ESelect (ea 4 (TyId 21)) (widen 28) (ElementIndex inputBit)) = None.
+Proof.
+  repeat match goal with |- _ /\ _ => split end;
+    try (apply inferPacked_sound; reflexivity); reflexivity.
+Qed.
+Print Assumptions packed_array_signed_element_preserves_sign.

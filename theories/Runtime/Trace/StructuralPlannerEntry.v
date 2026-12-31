@@ -73,11 +73,12 @@ Proof.
   assert (Attempt : SeqAttempt (runStmtPartial d owner h) xs env stmt actual).
   { eapply structural_prefix_attempt; [exact Prefix|constructor]. }
   destruct xs as [|head tail]; [inversion Attempt|].
+  destruct (splitBudget remaining (loopCountStmt head) (loopCountSeq tail)) as [b1 b2] eqn:Split.
   inversion Attempt as [s t e|s t e mid bs ns target reached Run Later]; subst.
   - cbn [WFSeq] in Well. destruct Well as [_ [Head _]].
-    eapply statement_entry_mono; [|exact (Raw (Nat.div remaining 2) context stmt actual Head Ext)].
+    eapply statement_entry_mono; [|exact (Raw b1 context stmt actual Head Ext)].
     intros site current J. eapply structural_joint_mono; [|exact J].
-    intros pair Member. cbn [contextSeqSites]. apply in_or_app. now left.
+    intros pair Member. cbn [contextSeqSites]. rewrite Split. apply in_or_app. now left.
   - cbn [WFSeq] in Well. destruct Well as [_ [Head Rest]].
     set (next := match contextHeader (footprintDesign d owner) context head with
       | Some mid => mid | None => stableContext context head end).
@@ -89,7 +90,7 @@ Proof.
     (* The actual tail entry is selected by its own masked prefix. *)
     assert (TailEntry : MaskedStatementEntry d owner
       (StructuralJoint (contextSeqSites (footprintDesign d owner) n
-        (Nat.div remaining 2) next tail)) h stmt actual).
+        b2 next tail)) h stmt actual).
     { (* SeqAttempt and MaskedSeqPrefix describe the same completed prefix. *)
       assert (Convert : forall ys start s reached,
         SeqAttempt (runStmtPartial d owner h) ys start s reached ->
@@ -112,24 +113,24 @@ Proof.
       eapply Tail; eauto. }
     eapply statement_entry_mono; [|exact TailEntry].
     intros site current J. eapply structural_joint_mono; [|exact J].
-    intros pair Member. cbn [contextSeqSites]. apply in_or_app. now right.
+    intros pair Member. cbn [contextSeqSites]. rewrite Split. apply in_or_app. now right.
 Qed.
 
 (* Arm recursion does not execute the earlier arm bodies. Thus its environment
    is unchanged, including when a later default overrides an earlier one. *)
 Theorem structural_arms_positive d owner n remaining scope context arms (env : PartialEnv) h :
   WFArms d (InstanceOwner owner) scope arms -> PartialContextExtends context env ->
-  (forall stmt, WFStmt d (InstanceOwner owner) scope stmt ->
+  (forall budget stmt, WFStmt d (InstanceOwner owner) scope stmt ->
     MaskedStatementEntry d owner
       (StructuralJoint (rawContextSites (footprintDesign d owner) n
-        (Nat.div remaining 2) context stmt)) h stmt env) ->
-  (forall tail, WFArms d (InstanceOwner owner) scope tail ->
+        budget context stmt)) h stmt env) ->
+  (forall budget tail, WFArms d (InstanceOwner owner) scope tail ->
     MaskedChoiceEntry
       (StructuralJoint (contextArmSites (footprintDesign d owner) n
-        (Nat.div remaining 2) context tail))
+        budget context tail))
       (MaskedStatementEntry d owner
         (StructuralJoint (contextArmSites (footprintDesign d owner) n
-          (Nat.div remaining 2) context tail)) h) (cases tail) env) ->
+          budget context tail)) h) (cases tail) env) ->
   MaskedChoiceEntry
     (StructuralJoint (contextArmSites (footprintDesign d owner)
       (S n) (S remaining) context arms))
@@ -141,43 +142,45 @@ Proof.
   destruct arms as [|a labels stmt tail|a stmt tail].
   - split; [constructor|exact I].
   - cbn [WFArms] in Well. destruct Well as [Head Rest].
-    specialize (Tail tail Rest). destruct Tail as [Tests Default].
+    destruct (splitBudget remaining (loopCountStmt stmt) (loopCountArms tail)) as [b1 b2] eqn:Split.
+    specialize (Tail b2 tail Rest). destruct Tail as [Tests Default].
     cbn [cases prependTest fst snd]. split.
     + constructor.
       * split.
         -- intros site Member. exists [context], context. split.
-           ++ cbn [contextArmSites]. apply in_or_app. left.
+           ++ cbn [contextArmSites]. rewrite Split. apply in_or_app. left.
               apply in_map_iff. exists site. split; [reflexivity|exact Member].
            ++ split; [now left|exact Ext].
-        -- eapply statement_entry_mono; [|exact (Raw stmt Head)].
+        -- eapply statement_entry_mono; [|exact (Raw b1 stmt Head)].
            intros site actual J. eapply structural_joint_mono; [|exact J].
-           intros pair Member. cbn [contextArmSites]. apply in_or_app. right.
+           intros pair Member. cbn [contextArmSites]. rewrite Split. apply in_or_app. right.
            apply in_or_app. now left.
       * eapply Forall_impl; [|exact Tests]. intros [test body] [T B]. split.
         -- intros site Member. eapply structural_joint_mono; [|apply T, Member].
-           intros pair M. cbn [contextArmSites]. apply in_or_app. right.
+           intros pair M. cbn [contextArmSites]. rewrite Split. apply in_or_app. right.
            apply in_or_app. now right.
         -- eapply statement_entry_mono; [|exact B].
            intros site actual J. eapply structural_joint_mono; [|exact J].
-           intros pair M. cbn [contextArmSites]. apply in_or_app. right.
+           intros pair M. cbn [contextArmSites]. rewrite Split. apply in_or_app. right.
            apply in_or_app. now right.
     + cbn [prependTest snd]. destruct (snd (cases tail)); [|exact I].
       eapply statement_entry_mono; [|exact Default].
       intros site actual J. eapply structural_joint_mono; [|exact J].
-      intros pair M. cbn [contextArmSites]. apply in_or_app. right.
+      intros pair M. cbn [contextArmSites]. rewrite Split. apply in_or_app. right.
       apply in_or_app. now right.
   - cbn [WFArms] in Well. destruct Well as [Head Rest].
-    destruct (Tail tail Rest) as [Tests Default].
+    destruct (splitBudget remaining (loopCountStmt stmt) (loopCountArms tail)) as [b1 b2] eqn:Split.
+    destruct (Tail b2 tail Rest) as [Tests Default].
     cbn [cases fst snd]. split.
     + eapply Forall_impl; [|exact Tests]. intros [test body] [T B]. split.
       * intros site Member. eapply structural_joint_mono; [|apply T, Member].
-        intros pair M. cbn [contextArmSites]. apply in_or_app. now right.
+        intros pair M. cbn [contextArmSites]. rewrite Split. apply in_or_app. now right.
       * eapply statement_entry_mono; [|exact B].
         intros site actual J. eapply structural_joint_mono; [|exact J].
-        intros pair M. cbn [contextArmSites]. apply in_or_app. now right.
-    + eapply statement_entry_mono; [|exact (Raw stmt Head)].
+        intros pair M. cbn [contextArmSites]. rewrite Split. apply in_or_app. now right.
+    + eapply statement_entry_mono; [|exact (Raw b1 stmt Head)].
       intros site actual J. eapply structural_joint_mono; [|exact J].
-      intros pair M. cbn [contextArmSites]. apply in_or_app. now left.
+      intros pair M. cbn [contextArmSites]. rewrite Split. apply in_or_app. now left.
 Qed.
 
 (* Only unqualified else-if is flattened by [alternatives]. One extra masked
@@ -213,13 +216,15 @@ Proof.
   split; [exists scope; exact Well|].
   cbn [WFStmt] in Well. destruct Well as [Cond [Yes No]].
   cbn [MaskedStatementEntry branches MaskedChoiceEntry prependTest fst snd].
+  destruct (splitBudget remaining (loopCountStmt yes)
+    (match no with Some z => loopCountStmt z | None => 0 end)) as [b1 b2] eqn:Split.
   assert (Y : MaskedStatementEntry d owner
     (StructuralJoint (rawContextSites (footprintDesign d owner)
       (S n) (S remaining) context (SIf ann q x yes no))) h yes env).
-  { eapply statement_entry_mono; [|exact (Raw (Nat.div remaining 2) safe env
+  { eapply statement_entry_mono; [|exact (Raw b1 safe env
       yes scope h Yes Safe)].
     intros site actual J. eapply structural_joint_mono; [|exact J].
-    intros pair Member. cbn [rawContextSites]. right. apply in_or_app. now left. }
+    intros pair Member. cbn [rawContextSites]. rewrite Split. right. apply in_or_app. now left. }
   assert (N : MaskedChoiceEntry
     (StructuralJoint (rawContextSites (footprintDesign d owner)
       (S n) (S remaining) context (SIf ann q x yes no)))
@@ -229,14 +234,14 @@ Proof.
     (match no with Some z => alternatives z | None => ([], None) end) env).
   { destruct no as [z|]; [|split; [constructor|exact I]].
     apply structural_alternatives_entry. intro height.
-    eapply statement_entry_mono; [|exact (Raw (Nat.div remaining 2) safe env
+    eapply statement_entry_mono; [|exact (Raw b2 safe env
       z scope height No Safe)].
     intros site actual J. eapply structural_joint_mono; [|exact J].
-    intros pair Member. cbn [rawContextSites]. right. apply in_or_app. now right. }
+    intros pair Member. cbn [rawContextSites]. rewrite Split. right. apply in_or_app. now right. }
   destruct N as [Tests Default]. split; [|exact Default]. constructor; [|exact Tests].
   split; [|exact Y]. intros site Member. cbn [TestSites] in Member.
   destruct Member as [<-|[]]. exists [safe], safe. split.
-  - cbn [rawContextSites]. now left.
+  - cbn [rawContextSites]. rewrite Split. now left.
   - split; [now left|exact Safe].
 Qed.
 

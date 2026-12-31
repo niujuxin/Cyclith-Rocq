@@ -1,5 +1,5 @@
 Require Import Cyclith.IR.IR.
-Require Import Cyclith.Check.Core.Layout Cyclith.Check.Core.Target.
+Require Import Cyclith.Check.Core.Layout Cyclith.Check.Core.Expr Cyclith.Check.Core.Target.
 Require Import CyclithTests.IR.Structure.
 Require Import CyclithTests.Check.Layout CyclithTests.Check.Expr.
 Import ListNotations.
@@ -31,3 +31,25 @@ Example wrong_slice : inferTarget targets here (LSelect (ea 14 (TyId 1)) (dest 1
 Proof. reflexivity. Qed.
 Example wrong_storage_type : inferTarget targets here (dest 1 0) = None.
 Proof. reflexivity. Qed.
+
+(* P1-3 regression: LSelect and LMember over LConcat are rejected even when
+   the projected expression view is well-typed. *)
+Example select_over_concat_rejected :
+  inferExpr targets (targetView (LSelect (ea 14 (TyId 0)) (joined (dest 3 0)) (ElementIndex inputBit))) =
+    Some (Packed (info 1)) /\
+  inferTarget targets here (LSelect (ea 14 (TyId 0)) (joined (dest 3 0)) (ElementIndex inputBit)) = None /\
+  inferTarget targets here (LSelect (ea 14 (TyId 0))
+    (LSelect (ea 14 (TyId 1)) (joined (dest 3 0)) (FixedPart (Build_DeclRange 3%Z 0%Z)))
+    (ElementIndex inputBit)) = None.
+Proof. repeat split; reflexivity. Qed.
+
+Example member_over_concat_rejected :
+  inferTarget targets here (LMember (ea 14 (TyId 1)) (joined (dest 3 0)) (FldId 1)) = None /\
+  inferTarget targets here (LMember (ea 14 (TyId 1))
+    (LConcat (ea 13 (TyId 3)) (LCons member (LCons (dest 3 0) LNil))) (FldId 1)) = None.
+Proof. split; reflexivity. Qed.
+
+Example nested_concat_of_atoms_accepted :
+  WFTarget targets here (joined (atIndex inputBit)) (Packed (info 5)).
+Proof. apply inferTarget_sound. reflexivity. Qed.
+Print Assumptions nested_concat_of_atoms_accepted.

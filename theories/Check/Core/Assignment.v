@@ -75,20 +75,44 @@ Qed.
 
 Section Assignments.
 Context (d : TypedDesign) (o : Owner).
+Definition UniformLifetime (xs : list SymbolId) : Prop :=
+  Forall (fun i => HasRow (symbol_table d) i (fun s => symbol_lifetime s = StaticLifetime)) xs \/
+  Forall (fun i => HasRow (symbol_table d) i (fun s => symbol_lifetime s = AutomaticLifetime)) xs.
+Definition allLifetimeb (life : Lifetime) (xs : list SymbolId) : bool :=
+  forallb (fun i => rowb symbol_id_eq_dec (symbol_table d) i
+    (fun s => match symbol_lifetime s, life with
+      | StaticLifetime, StaticLifetime | AutomaticLifetime, AutomaticLifetime => true
+      | _, _ => false end)) xs.
+Lemma allLifetimeb_sound life xs : allLifetimeb life xs = true ->
+  Forall (fun i => HasRow (symbol_table d) i (fun s => symbol_lifetime s = life)) xs.
+Proof.
+  unfold allLifetimeb. rewrite forallb_forall, Forall_forall. intros H i M.
+  eapply rowb_sound; [|exact (H i M)].
+  intros s E. cbn beta in E. destruct (symbol_lifetime s), life; congruence.
+Qed.
+Definition uniformLifetimeb (xs : list SymbolId) : bool :=
+  allLifetimeb StaticLifetime xs || allLifetimeb AutomaticLifetime xs.
+Lemma uniformLifetimeb_sound xs : uniformLifetimeb xs = true -> UniformLifetime xs.
+Proof.
+  unfold uniformLifetimeb, UniformLifetime. rewrite orb_true_iff.
+  intros [S|A]; [left|right]; now apply allLifetimeb_sound.
+Qed.
 Definition WFAssignment (a : Assignment) :=
-  RhsForm a /\ Forall (fun i => HasRow (symbol_table d) i (Procedural (assignment_kind a)))
+  (RhsForm a /\ UniformLifetime (destinations (assignment_target a))) /\
+  Forall (fun i => HasRow (symbol_table d) i (Procedural (assignment_kind a)))
     (destinations (assignment_target a)) /\
   exists l, WFTarget d o (assignment_target a) l /\ WFExpr d (rhsView a) l.
 Definition checkAssignment (a : Assignment) :=
-  rhsFormb a && forallb (fun i => rowb symbol_id_eq_dec (symbol_table d) i
+  rhsFormb a && uniformLifetimeb (destinations (assignment_target a)) &&
+  forallb (fun i => rowb symbol_id_eq_dec (symbol_table d) i
     (proceduralb (assignment_kind a))) (destinations (assignment_target a)) &&
   match inferTarget d o (assignment_target a), inferExpr d (rhsView a) with
   | Some l, Some r => if layout_dec l r then true else false
   | _, _ => false end.
 Theorem checkAssignment_sound a : checkAssignment a = true -> WFAssignment a.
 Proof.
-  unfold checkAssignment, WFAssignment. rewrite !andb_true_iff. intros [[F D] H].
-  split; [now apply rhsFormb_sound|]. split.
+  unfold checkAssignment, WFAssignment. rewrite !andb_true_iff. intros [[[F U] D] H].
+  split; [split; [now apply rhsFormb_sound|now apply uniformLifetimeb_sound]|]. split.
   - apply Forall_forall. rewrite forallb_forall in D. intros i M.
     specialize (D i M). eapply rowb_sound; [apply proceduralb_sound|exact D].
   - destruct (inferTarget d o (assignment_target a)) as [l|] eqn:L; [|discriminate].

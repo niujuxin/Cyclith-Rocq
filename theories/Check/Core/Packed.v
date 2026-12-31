@@ -96,32 +96,84 @@ Definition MemberOK i fi p := exists k def fs q,
   Underlying i k (TyPackedStruct def fs q) /\ In fi (items fs) /\
   HasRow (field_table d) fi (fun f => field_owner f = k /\ PackedAt (field_type f) p).
 
+(* Enum bases may themselves be packed arrays (IEEE 1800-2023 §6.19).
+   Strip both aliases and enums when resolving the indexed/selected target,
+   matching Activation's Spec/Operators.dimension, while keeping Underlying
+   alias-only so MemberOK still preserves struct identity. The viaEnum flag
+   tracks whether a TyEnum was traversed so adjusted produces an unsigned
+   element matching Slang v9.1 SelectExpressions.cpp. *)
+Inductive PackedTarget : bool -> TypeId -> TypeId -> TypeDesc -> Prop :=
+| PackedTargetDirect : forall i e, In (i,e) (type_table d) ->
+    (forall def j, type_desc e <> TyAlias def j) ->
+    (forall def j p ms, type_desc e <> TyEnum def j p ms) ->
+    PackedTarget false i i (type_desc e)
+| PackedTargetAlias : forall viaEnum i e def j k ty, In (i,e) (type_table d) ->
+    type_desc e = TyAlias def j -> PackedTarget viaEnum j k ty -> PackedTarget viaEnum i k ty
+| PackedTargetEnum : forall viaEnum i e def j p ms k ty, In (i,e) (type_table d) ->
+    type_desc e = TyEnum def j p ms -> PackedTarget viaEnum j k ty -> PackedTarget true i k ty.
+
+Fixpoint packedTarget (n : nat) (i : TypeId) : option (bool * TypeId * TypeDesc) :=
+  match n with
+  | O => None
+  | S h => match table_lookup type_id_eq_dec i (type_table d) with
+    | None => None
+    | Some e => match type_desc e with
+      | TyAlias _ j => packedTarget h j
+      | TyEnum _ j _ _ => match packedTarget h j with
+          | Some (_, k, ty) => Some (true, k, ty) | None => None end
+      | ty => Some (false, i, ty) end end
+  end.
+Lemma packedTarget_sound n i viaEnum k ty :
+  packedTarget n i = Some (viaEnum, k, ty) -> PackedTarget viaEnum i k ty.
+Proof.
+  revert i viaEnum. induction n as [|n IH]; intros i viaEnum; [discriminate|].
+  cbn [packedTarget]. destruct (table_lookup _ _ _) as [e|] eqn:E; [|discriminate].
+  apply lookup_in in E.
+  destruct (type_desc e) as [| | | |def j p ms|def j] eqn:T; intro H;
+    try (inversion H; subst; rewrite <- T; eapply PackedTargetDirect;
+         [exact E|rewrite T; discriminate|rewrite T; discriminate]).
+  - destruct (packedTarget n j) as [[[v k'] ty']|] eqn:P; [|discriminate].
+    inversion H; subst. eapply PackedTargetEnum; [exact E|exact T|exact (IH _ _ P)].
+  - eapply PackedTargetAlias; [exact E|exact T|exact (IH _ _ H)].
+Qed.
+
 (* Slang getIndexedType considers the direct type before unsigned
    adjustment. A part-select always returns an unsigned packed value.
    Dynamic address validity is checked by Safe, not by this shape rule. *)
 Definition unsignedInfo q := Build_PackedInfo (packed_width q) Unsigned (declared_state q).
 Definition bitInfo q := Build_PackedInfo 1 Unsigned (declared_state q).
-Definition selectable ty := match ty with
-  | TyIntegral a => match atom a with AtomBit | AtomLogic | AtomReg => false | _ => true end
-  | TyPackedStruct _ _ _ | TyEnum _ _ _ _ => true
+Definition selectable (viaEnum : bool) ty := match ty with
+  | TyIntegral a => match atom a with AtomBit | AtomLogic | AtomReg => viaEnum | _ => true end
+  | TyPackedStruct _ _ _ => true
   | _ => false end.
-Definition adjusted i k base q := if type_id_eq_dec i k then
-  match packed_sign base with Signed => unsignedInfo q | Unsigned => q end else q.
-Definition Element i base el := exists k ty, Underlying i k ty /\
+Definition stripsElementSign j :=
+  match table_lookup type_id_eq_dec j (type_table d) with
+  | Some e => match type_desc e with
+    | TyIntegral _ | TyPackedArray _ _ _ => true
+    | _ => false end
+  | None => false end.
+Definition adjusted (viaEnum : bool) i k j base q :=
+  if viaEnum then unsignedInfo q
+  else if type_id_eq_dec i k then
+    match packed_sign base with
+    | Signed => if stripsElementSign j then unsignedInfo q else q
+    | Unsigned => q end
+  else q.
+Definition Element i base el := exists viaEnum k ty, PackedTarget viaEnum i k ty /\
   match ty with
-  | TyPackedArray _ j _ => exists q, PackedAt j q /\ el = adjusted i k base q
-  | _ => selectable ty = true /\ el = bitInfo base end.
-Definition elementOf i base := match resolve i with
-  | Some (k,ty) => match ty with
-    | TyPackedArray _ j _ => option_map (adjusted i k base) (packedAtb j)
-    | _ => if selectable ty then Some (bitInfo base) else None end
+  | TyPackedArray _ j _ => exists q, PackedAt j q /\ el = adjusted viaEnum i k j base q
+  | _ => selectable viaEnum ty = true /\ el = bitInfo base end.
+Definition elementOf i base := match packedTarget (List.length (type_table d)) i with
+  | Some (viaEnum, k, ty) => match ty with
+    | TyPackedArray _ j _ => option_map (adjusted viaEnum i k j base) (packedAtb j)
+    | _ => if selectable viaEnum ty then Some (bitInfo base) else None end
   | None => None end.
 Lemma elementOf_sound i base el : elementOf i base = Some el -> Element i base el.
 Proof.
-  unfold elementOf, resolve. destruct (underlying _ _) as [[k ty]|] eqn:E; [|discriminate].
-  intro H. exists k,ty. split; [now apply underlying_sound in E|].
+  unfold elementOf. destruct (packedTarget _ _) as [[[viaEnum k] ty]|] eqn:E; [|discriminate].
+  intro H. exists viaEnum, k, ty. split; [now apply packedTarget_sound in E|].
   destruct ty as [a|r j p| | | | ]; try discriminate;
-    try (destruct (selectable _) eqn:S in H; [split; congruence|discriminate]);
+    try (destruct (selectable viaEnum _) eqn:S in H; [split; congruence|discriminate]);
     try (split; [reflexivity|now inversion H]).
   destruct (packedAtb j) as [q|] eqn:Q; [|discriminate]. exists q.
   split; [now apply packedAtb_sound|now inversion H].

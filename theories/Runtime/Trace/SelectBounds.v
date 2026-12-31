@@ -7,23 +7,54 @@ From Cyclith.Activation.Masked Require Import Storage Eval.
 Require Import Cyclith.Activation.Proofs.RegionLaws.
 Require Import Cyclith.Activation.Proofs.Operands.
 
-(* The static indexed element can be narrower than the runtime stride:
-   an enum whose base is a packed array still selects a single bit statically. *)
-Lemma select_underlying_agrees d i k ty :
-  UniqueKeys (type_table d) -> Underlying d i k ty ->
-  (forall def j, ty <> TyAlias def j) ->
+(* Both static PackedTarget and runtime dimension strip TyAlias and TyEnum
+   before inspecting the underlying packed shape. *)
+Lemma select_packedTarget_underlying d viaEnum i k ty :
+  UniqueKeys (type_table d) -> PackedTarget d viaEnum i k ty ->
   forall fuel k' ty', underlying d fuel i = Some (k',ty') ->
-  k = k' /\ ty = ty'.
+  (k = k' /\ ty = ty') \/
+  (exists def j p ms via', ty' = TyEnum def j p ms /\ PackedTarget d via' j k ty).
 Proof.
-  intros U H. induction H as [i e E|i e def j k ty E T H IH]; intro NA;
-    intros [|fuel] k' ty' A; [discriminate| |discriminate|].
+  intros U H. induction H as [i e E NA NE|v i e def j k ty E T H IH|v i e def j p ms k ty E T H IH];
+    intros [|fuel] k' ty' A; [discriminate| |discriminate| |discriminate|].
   - cbn [underlying] in A.
     apply (lookup_spec type_id_eq_dec _ _ _ U) in E. rewrite E in A.
-    destruct (type_desc e); try (injection A; intros; subst; auto).
+    destruct (type_desc e) eqn:TD; try (injection A; intros; subst; left; auto).
     exfalso. eapply NA; reflexivity.
   - cbn [underlying] in A.
     apply (lookup_spec type_id_eq_dec _ _ _ U) in E. rewrite E,T in A.
     eauto.
+  - cbn [underlying] in A.
+    apply (lookup_spec type_id_eq_dec _ _ _ U) in E. rewrite E,T in A.
+    injection A as <- <-. right. exists def, j, p, ms, v. split; [reflexivity|exact H].
+Qed.
+
+Lemma packedTarget_not_alias_enum d viaEnum i k ty :
+  PackedTarget d viaEnum i k ty ->
+  (forall def j, ty <> TyAlias def j) /\ (forall def j p ms, ty <> TyEnum def j p ms).
+Proof. induction 1; auto. Qed.
+
+Lemma select_packedTarget_dimension d fuel viaEnum t k ty r stride :
+  UniqueKeys (type_table d) -> PackedTarget d viaEnum t k ty ->
+  dimension d fuel t = Some (r,stride) ->
+  match ty with
+  | TyIntegral _ | TyPackedStruct _ _ _ => stride = 1%positive
+  | TyPackedArray _ j _ => exists p'', packedAtb d j = Some p'' /\ stride = packed_width p''
+  | _ => False end.
+Proof.
+  intros U. revert viaEnum t. induction fuel as [|n IH]; intros viaEnum t H D; [discriminate|].
+  cbn [dimension] in D. unfold resolve in D.
+  destruct (underlying d (List.length (type_table d)) t) as [[k' ty']|] eqn:R; [|discriminate].
+  destruct (select_packedTarget_underlying d viaEnum t k ty U H _ _ _ R)
+    as [[<- <-]|[def [j [p [ms [via' [-> H']]]]]]].
+  - destruct (packedTarget_not_alias_enum _ _ _ _ _ H) as [NA NE].
+    destruct ty as [a|rg j p|rg j|def fs p|def j p ms|def j]; try discriminate.
+    + injection D as _ <-. reflexivity.
+    + destruct (packedAtb d j) as [p''|] eqn:P; [|discriminate].
+      cbn in D. injection D as _ <-. exists p''. auto.
+    + injection D as _ <-. reflexivity.
+    + exfalso. eapply NE; reflexivity.
+  - exact (IH via' j H' D).
 Qed.
 
 Lemma select_window_shape d owner run env s w :
@@ -55,28 +86,20 @@ Lemma select_element_stride d t q el r stride :
   dimension d (List.length (type_table d)) t = Some (r,stride) ->
   (width el <= N.pos stride)%N.
 Proof.
-  intros U [k [ty [H E]]] D.
-  assert (NA : forall def j, ty <> TyAlias def j).
-  { intros def j T. subst ty. destruct E as [E _]. discriminate. }
-  destruct (List.length (type_table d)) as [|fuel] eqn:F; [discriminate|].
-  cbn [dimension] in D.
-  unfold resolve in D.
-  destruct (underlying d (List.length (type_table d)) t) as [[k' ty']|] eqn:R;
-    [|discriminate].
-  destruct (select_underlying_agrees d t k ty U H NA _ _ _ R) as [<- <-].
+  intros U [viaEnum [k [ty [H E]]]] D.
+  pose proof (select_packedTarget_dimension d _ viaEnum t k ty r stride U H D) as S.
   destruct ty as [a|rg j p|rg j|def fs p|def j p ms|def j];
-    cbn [selectable] in E; try (destruct E as [E _]; discriminate).
-  - destruct E as [_ ->]. cbn [bitInfo width].
-    injection D as _ <-. reflexivity.
+    cbn [selectable] in E; try contradiction; try (destruct E as [E _]; discriminate).
+  - destruct E as [_ ->]. subst stride. cbn [bitInfo width]. reflexivity.
   - destruct E as [p' [[h L] ->]].
-    destruct (packedAtb d j) as [p''|] eqn:P; [|discriminate].
-    cbn in D. injection D as <- <-.
+    destruct S as [p'' [P ->]].
     apply packedAtb_sound in P. destruct P as [h' L'].
     pose proof (unique_layout d h h' j (Packed p') (Packed p'') U L L') as Q.
     injection Q as <-. unfold adjusted.
-    destruct (type_id_eq_dec t k); [destruct (packed_sign q)|]; reflexivity.
-  - destruct E as [_ ->]. cbn [bitInfo width]. injection D as _ <-. reflexivity.
-  - destruct E as [_ ->]. change (1 <= N.pos stride)%N. lia.
+    destruct viaEnum; [reflexivity|].
+    destruct (type_id_eq_dec t k);
+      [destruct (packed_sign q); [|destruct (stripsElementSign d j)]|]; reflexivity.
+  - destruct E as [_ ->]. subst stride. cbn [bitInfo width]. reflexivity.
 Qed.
 
 Lemma select_bounds_count r w i j : Bounds r w i j ->

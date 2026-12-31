@@ -660,11 +660,15 @@ Qed.
 
 Definition checkRacesFrom (fs : list Transfer) (blks obs : list (ProcessId * list Span)) :=
   inspect (fun r =>
-    let '(initClosed, initF, initFMap) :=
-      addFreshSpans (PositiveMap.empty _) [] (PositiveMap.empty _) (snd r) in
-    let closure := propagateFast (List.length fs) initClosed initF initFMap fs in
-    inspect (fun q => if process_id_eq_dec (fst r) (fst q) then Ok else
-      clashMap (CrossEdgeRaceError (fst r) (fst q)) closure (snd q)) obs) blks.
+    match snd r with
+    | [] => Ok
+    | xs =>
+      let '(initClosed, initF, initFMap) :=
+        addFreshSpans (PositiveMap.empty _) [] (PositiveMap.empty _) xs in
+      let closure := propagateFast (List.length fs) initClosed initF initFMap fs in
+      inspect (fun q => if process_id_eq_dec (fst r) (fst q) then Ok else
+        clashMap (CrossEdgeRaceError (fst r) (fst q)) closure (snd q)) obs
+    end) blks.
 
 Lemma checkRacesFrom_sound fs blks obs :
   checkRacesFrom fs blks obs = Ok ->
@@ -673,12 +677,14 @@ Lemma checkRacesFrom_sound fs blks obs :
     Influences fs xs a -> In b ys -> ~ Overlaps a b.
 Proof.
   intros H i j xs ys a b I J N A B.
-  pose proof (inspect_sound _ _ H (i, xs) I) as K. cbn [fst snd] in K.
-  destruct (addFreshSpans (PositiveMap.empty _) [] (PositiveMap.empty _) xs)
+  destruct xs as [|x0 xs'].
+  { exfalso. clear - A. induction A; [contradiction|exact IHA]. }
+  pose proof (inspect_sound _ _ H (i, x0 :: xs') I) as K. cbn [fst snd] in K.
+  destruct (addFreshSpans (PositiveMap.empty _) [] (PositiveMap.empty _) (x0 :: xs'))
     as [[initC initF] initFM] eqn:Init.
   pose proof (inspect_sound _ _ K (j, ys) J) as T. cbn [fst snd] in T.
   destruct (process_id_eq_dec i j); [contradiction|].
-  destruct (addFreshSpans_spec xs (PositiveMap.empty _) [] (PositiveMap.empty _)
+  destruct (addFreshSpans_spec (x0 :: xs') (PositiveMap.empty _) [] (PositiveMap.empty _)
     initC initF initFM emptySpanMap_wf empty_fmap_iff Init)
     as [Wf [Fm [_ [_ [Seed Back]]]]].
   eapply (clashMap_sound _ _ _ T a b); [|exact B].

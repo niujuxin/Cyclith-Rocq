@@ -33,15 +33,20 @@ Proof.
   unfold ordinary in *. destruct (conversion_kind cv); congruence.
 Qed.
 Definition Driver o l i := (exists q, WFTarget d o l q) /\
-  SameLayout d (exprType (targetView l)) i /\ UsesOK d o (refs None (targetView l)).
+  SameLayout d (exprType (targetView l)) i /\ UsesOK d o (refs None (targetView l)) /\
+  Forall (fun sym => HasRow (symbol_table d) sym (fun s => symbol_lifetime s = StaticLifetime)) (destinations l).
 Definition driverb o l i :=
   (match inferTarget d o l with Some _ => true | None => false end) &&:
-  sameLayoutb d (exprType (targetView l)) i &&: usesb d o (refs None (targetView l)).
+  sameLayoutb d (exprType (targetView l)) i &&: usesb d o (refs None (targetView l)) &&:
+  forallb (fun sym => rowb symbol_id_eq_dec (symbol_table d) sym
+    (fun s => equalb life_dec (symbol_lifetime s) StaticLifetime)) (destinations l).
 Lemma driverb_sound o l i : driverb o l i = true -> Driver o l i.
 Proof.
-  unfold driverb, Driver. rewrite !andb_true_iff. intros [T [L U]].
+  unfold driverb, Driver. rewrite !andb_true_iff. intros [T [L [U S]]].
   split; [destruct (inferTarget d o l) as [q|] eqn:E; [exists q; now apply inferTarget_sound|discriminate]|].
-  split; [now apply sameLayoutb_sound|now apply usesb_sound].
+  split; [now apply sameLayoutb_sound|].
+  split; [now apply usesb_sound|].
+  wf_parts S.
 Qed.
 Definition InputOK id i x := TypedValue d i x /\ UsesOK d (InstanceOwner id) (refs None x).
 Definition inputb id i x := typedValueb d i x && usesb d (InstanceOwner id) (refs None x).
@@ -138,10 +143,15 @@ Proof.
     auto using driverb_sound, arrayExprb_sound, usesb_sound, typedValueb_sound.
   match goal with |- value_role ?s = _ \/ _ => destruct (value_role s); auto; discriminate end.
 Qed.
-Definition WFInstance id e := DefinedAs d (instance_definition e) ModuleDefinition /\
+Definition portInternals (e : InstanceEntry) : list SymbolId :=
+  flat_map (fun i => match table_lookup port_id_eq_dec i (port_table d) with
+    | Some p => [port_internal p] | None => [] end) (instance_ports e).
+Definition WFInstance id e :=
+  (DefinedAs d (instance_definition e) ModuleDefinition /\ NoDup (portInternals e)) /\
   NoDup (instance_ports e) /\ Forall (fun i => HasRow (port_table d) i (fun p => port_owner p = id)) (instance_ports e) /\
   Wiring e /\ NoDup (generated_scopes e) /\ NoDup (processIds e) /\ Forall (ItemOK id) (instance_items e).
-Definition checkInstance id e := definedAsb d (instance_definition e) ModuleDefinition &&:
+Definition checkInstance id e :=
+  (definedAsb d (instance_definition e) ModuleDefinition &&: distinctb symbol_id_eq_dec (portInternals e)) &&:
   distinctb port_id_eq_dec (instance_ports e) &&: forallb (fun i => rowb port_id_eq_dec (port_table d) i
     (fun p => equalb instance_id_eq_dec (port_owner p) id)) (instance_ports e) &&:
   wiringb e &&: distinctb scope_id_eq_dec (generated_scopes e) &&: distinctb process_id_eq_dec (processIds e) &&:

@@ -34,11 +34,11 @@ Proof.
       option_map storage (baseSpan b)).
     { unfold selectAccess. apply comb_narrow_storage. }
     rewrite E in S. destruct (baseSpan b) as [s|] eqn:B; [|discriminate].
-    cbn in S. injection S as S. rewrite S. eapply IH; eassumption.
+    cbn in S. injection S as S. rewrite S. apply writeAtom_writePath in W. eapply IH; eassumption.
   - intros W a span I E. apply in_map_iff in I. destruct I as [b [<- I]].
     pose proof (comb_narrow_storage b None [] (fun _ => locateField d fi)) as S.
     rewrite E in S. destruct (baseSpan b) as [s|] eqn:B; [|discriminate].
-    cbn in S. injection S as S. rewrite S. eapply IH; eassumption.
+    cbn in S. injection S as S. rewrite S. apply writeAtom_writePath in W. eapply IH; eassumption.
   - exact IH.
   - intros _ a span [].
   - intros [W V] a span I E. apply in_app_iff in I.
@@ -71,11 +71,11 @@ Proof.
       option_map storage (baseSpan b)).
     { unfold selectAccessIn. apply comb_narrow_storage. }
     rewrite E in S. destruct (baseSpan b) as [s|] eqn:B; [|discriminate].
-    cbn in S. injection S as S. rewrite S. eapply IH; eassumption.
+    cbn in S. injection S as S. rewrite S. apply writeAtom_writePath in W. eapply IH; eassumption.
   - intros W a span I E. apply in_map_iff in I. destruct I as [b [<- I]].
     pose proof (comb_narrow_storage b None [] (fun _ => locateField d fi)) as S.
     rewrite E in S. destruct (baseSpan b) as [s|] eqn:B; [|discriminate].
-    cbn in S. injection S as S. rewrite S. eapply IH; eassumption.
+    cbn in S. injection S as S. rewrite S. apply writeAtom_writePath in W. eapply IH; eassumption.
   - exact IH.
   - intros _ a span [].
   - intros [W V] a span I E. apply in_app_iff in I.
