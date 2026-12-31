@@ -173,9 +173,13 @@ def design_term(design, sizes=None, *, _compact=False, compact_only=False,
             require(len(value.encode("utf-8")) <= 65536, "string limit")
             return quote(value)
         if ty in {"N", "Z", "positive"}:
-            require(type(value) is int and len(str(value)) <= 7, "integer limit/type")
+            require(type(value) is int, "integer limit/type")
             require(ty == "Z" or value >= 0, "negative unsigned integer")
             require(ty != "positive" or value > 0, "zero positive")
+            if ty == "Z":
+                require(-2**31 <= value < 2**31, "integer limit/type")
+            else:
+                require(0 <= value < 2**31, "integer limit/type")
             return "(" + str(value) + "%" + ty + ")"
         if ty == "bool":
             require(type(value) is bool, "boolean required")

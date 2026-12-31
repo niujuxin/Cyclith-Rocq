@@ -5,8 +5,11 @@ import os
 import pathlib
 import re
 import subprocess
+import sys
 import tempfile
+import time
 from functools import partial
+from . import profile
 from .schema import ROOT, METADATA_HELPERS, RenderedTerm, Rejected, require
 from .policy import limits
 
@@ -63,6 +66,7 @@ def render(term, certify=False):
             "Definition imported_design : TypedDesign := " + term + ".\n")
     if certify:
         text += (
+            "(* CYCLITH_PHASE static_check *)\n"
             "From Cyclith.Check Require Import Check.\n"
             "Local Open Scope string_scope.\n"
             "Theorem imported_design_valid : StaticValid imported_design.\n"
@@ -76,18 +80,29 @@ def render(term, certify=False):
 def check(design, text, rocq, *, cpu_seconds=300, timeout=360, memory_mb=4096,
           kernel_check=False):
     """Check the exact source bytes in a private load path."""
+    profiling = os.environ.get("CYCLITH_PROFILE") == "1"
     with tempfile.TemporaryDirectory(prefix="cyclith-certify-") as directory:
         folder = pathlib.Path(directory)
         flags = ["-Q", str(ROOT / "theories"), "Cyclith", "-Q", directory, ""]
 
-        def run(action, *args):
+        def run(action, *args, trace=None):
             log = folder / "rocq.log"
+            started = time.monotonic()
             budget = partial(limits, cpu_seconds=cpu_seconds, memory_mb=memory_mb)
             command = [rocq, action, *args]
+            rss = None
             with log.open("wb") as output:
-                code = subprocess.run(command, stdout=output, stderr=subprocess.STDOUT,
-                                      timeout=timeout, preexec_fn=budget).returncode
+                if profiling:
+                    code, rss = profile.measure(command, output, timeout, budget=budget, trace=trace)
+                else:
+                    code = subprocess.run(command, stdout=output, stderr=subprocess.STDOUT,
+                                          timeout=timeout, preexec_fn=budget).returncode
             output = log.read_text(encoding="utf-8", errors="replace")
+            if profiling:
+                if trace is not None:
+                    profile.commands(output, trace, "import")
+                profile.phase("kernel" if action == "check" else pathlib.Path(args[-1]).stem,
+                              started, rss)
             if code:
                 diagnostic = re.search(r"DESIGN_ERROR\s+(.*?)(?:\nFile |\nError:|\Z)", output, re.S)
                 if diagnostic:
@@ -96,10 +111,23 @@ def check(design, text, rocq, *, cpu_seconds=300, timeout=360, memory_mb=4096,
                 raise Rejected(f"{rocq} {action} failed ({code}): {output[-4000:]}")
             return output
 
-        source = folder / "Certification.v"
-        source.write_bytes(text)
-        run("compile", *flags, str(source))
-        require(source.with_suffix(".vo").is_file(), "missing Certification.vo")
+        def compile_module(name, data):
+            source = folder / (name + ".v")
+            source.write_bytes(data)
+            log = run("compile", *flags, str(source),
+                      trace=data if name == "Certification" else None)
+            require(source.with_suffix(".vo").is_file(), f"missing {name}.vo")
+            expected = len(re.findall(rb"(?m)^Print Assumptions\s+", data))
+            if expected > 0:
+                require(expected > 0 and "Axioms:" not in log and
+                        log.count("Closed under the global context") == expected,
+                        f"incomplete assumption audit for {name}")
+                if profiling:
+                    print(f"CYCLITH_PHASE {name} Closed: {expected}",
+                          file=sys.stderr, flush=True)
+            return log
+
+        compile_module("Certification", text)
         if kernel_check:
             run("check", "-silent", "-bytecode-compiler", "yes", *flags, "Certification")
 

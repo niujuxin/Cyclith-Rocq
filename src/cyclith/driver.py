@@ -7,8 +7,10 @@ import pathlib
 import re
 import subprocess
 import tempfile
+import time
 from functools import partial
 from .schema import BUILD_DIR, DEFAULT_MAX_NODES, check_schema, digest, load, read_envelope, require
+from . import profile
 from .policy import extract_includes, limits, source_gate, metadata
 from .certify import check, publish, reject_aliases, render
 
@@ -44,28 +46,33 @@ def resolve_includes(sources, include_dirs):
         return []
     staged = []
     seen = set()
-    worklist = [data for _, data in sources]
+    worklist = [(pathlib.PurePosixPath("."), None, data) for _, data in sources]
     while worklist:
-        current = worklist.pop(0)
+        parent_rel, parent_inc_dir, current = worklist.pop(0)
         for rel in extract_includes(current):
-            if rel in seen:
-                continue
-            seen.add(rel)
+            candidates = []
+            if parent_inc_dir is not None and parent_rel != pathlib.PurePosixPath("."):
+                sibling_rel = (parent_rel / rel).as_posix()
+                candidates.append((sibling_rel, parent_inc_dir))
             for inc_dir in include_dirs:
-                candidate = (inc_dir / rel).resolve()
+                candidates.append((rel, inc_dir))
+            for staged_rel, inc_dir in candidates:
+                candidate = (inc_dir / staged_rel).resolve()
                 if not candidate.is_relative_to(inc_dir):
-                    raise ValueError("unadmitted include escape: " + rel)
+                    raise ValueError("unadmitted include escape: " + staged_rel)
                 if candidate.is_file():
-                    require(len(staged) < 64, "include file limit")
-                    require(candidate.stat().st_size <= 1024**2, "include byte limit")
-                    data = candidate.read_bytes()
-                    staged.append((rel, candidate, data))
-                    worklist.append(data)
+                    if staged_rel not in seen:
+                        seen.add(staged_rel)
+                        require(len(staged) < 64, "include file limit")
+                        require(candidate.stat().st_size <= 1024**2, "include byte limit")
+                        data = candidate.read_bytes()
+                        staged.append((staged_rel, candidate, data))
+                        worklist.append((pathlib.PurePosixPath(staged_rel).parent, inc_dir, data))
                     break
     return staged
 
 
-def manifest_sources(manifest, directory):
+def manifest_sources(manifest, directory, *, return_includes=False):
     require(isinstance(manifest, dict) and
             {"version", "files", "top"} <= manifest.keys() and
             set(manifest) <= {"version", "files", "top", "units", "parameters", "defines", "include_dirs"},
@@ -112,6 +119,8 @@ def manifest_sources(manifest, directory):
                 re.fullmatch(r"-?[0-9]+|[0-9]+'[sS]?[bBoOdDhH][0-9a-fA-F_xXzZ?]+",
                              parameter["value"]), "top parameter must be an integral literal")
     require(len({p["name"] for p in parameters}) == len(parameters), "duplicate top parameter")
+    if return_includes:
+        return sources, units, parameters, includes
     return sources, units, parameters
 
 
@@ -132,8 +141,8 @@ def manifest_defines(manifest):
     return defines
 
 
-def elaborate(top, sources, units, parameters, defines=(), includes=(), *, cpu_seconds=300,
-              timeout=360, memory_mb=4096):
+def elaborate(top, sources, units, parameters, defines=(), includes=(), *,
+              allow_includes=False, cpu_seconds=300, timeout=360, memory_mb=4096):
     executable = BUILD_DIR / "slang-elaborator"
     require(executable.is_file(), "build native worker first")
     build = load(BUILD_DIR / "identity.json")
@@ -144,7 +153,7 @@ def elaborate(top, sources, units, parameters, defines=(), includes=(), *, cpu_s
         directory = pathlib.Path(directory)
         raw = directory / "native.json"
         args = [str(executable), top, str(raw)]
-        if includes:
+        if includes or allow_includes:
             inc_root = directory / "inc"
             inc_root.mkdir()
             for rel, _, data in includes:
@@ -225,6 +234,7 @@ def main():
     parser.add_argument("--rocq", default=os.environ.get("ROCQ", "rocq"))
     args = parser.parse_args()
     try:
+        started = time.monotonic()
         certified = args.certify or args.emit_mtrs
         require(not args.kernel_check or certified,
                 "--kernel-check requires --certify or --emit-mtrs")
@@ -251,8 +261,9 @@ def main():
             if args.incdir:
                 manifest["include_dirs"] = args.incdir
         check_schema()
-        sources, units, parameters = manifest_sources(manifest, directory)
-        includes = resolve_includes(sources, manifest_include_dirs(manifest, directory))
+        sources, units, parameters, includes = manifest_sources(
+            manifest, directory, return_includes=True
+        )
         protected = ([path for path, _ in sources] +
                      [path for _, path, _ in includes] +
                      ([args.manifest] if args.manifest else []))
@@ -260,7 +271,12 @@ def main():
         reject_aliases(destinations, protected)
         defines = manifest_defines(manifest)
         budgets = dict(cpu_seconds=args.cpu_seconds, timeout=args.timeout, memory_mb=args.memory_mb)
-        envelope, exe, build = elaborate(manifest["top"], sources, units, parameters, defines, includes, **budgets)
+        allow_includes = bool(manifest.get("include_dirs"))
+        envelope, exe, build = elaborate(
+            manifest["top"], sources, units, parameters, defines, includes,
+            allow_includes=allow_includes, **budgets
+        )
+        profile.phase("elaboration", started)
         require(isinstance(envelope, dict) and isinstance(envelope.get("design"), dict) and
                 isinstance(envelope.get("diagnostics"), list), "invalid native envelope")
         check_diagnostics(envelope["diagnostics"])

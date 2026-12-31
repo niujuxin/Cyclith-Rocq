@@ -109,16 +109,21 @@ def state_schema(d):
                           else desc["packed"])
                 return Pin(name, number(symbol), packed["packed_width"], tuple(dims), mixed)
 
+    inst_symbols = {}
+    for k, s in d["symbol_table"].items():
+        owner = s["symbol_owner"]
+        if (owner["kind"] == "InstanceOwner" and
+                s["symbol_lifetime"] == "StaticLifetime" and
+                s["value_role"] in ("MutableVariable", "OutputStorage")):
+            inst_symbols.setdefault(owner["instance"], []).append((k, s))
+
     def node(j):
         e = instances[j]
         written = edge.get(j, set())
         # Static block variables are InstanceOwner storage too: do not filter
         # them by lexical scope (in particular, assignment-style loop indices).
         flops = [field(s["symbol_name"], k, s["symbol_type"], k in comb)
-                 for k, s in d["symbol_table"].items() if k in written and
-                 s["symbol_owner"] == {"kind": "InstanceOwner", "instance": j} and
-                 s["symbol_lifetime"] == "StaticLifetime" and
-                 s["value_role"] in ("MutableVariable", "OutputStorage")]
+                 for k, s in inst_symbols.get(j, ()) if k in written]
         return Node(e["display_path"].rsplit(".", 1)[-1], number(j), flops,
                     [node(k) for k in e["selected_children"]])
 
