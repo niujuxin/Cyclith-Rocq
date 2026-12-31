@@ -156,44 +156,6 @@ Fixpoint enumerateAt d clocks (external : InstanceId -> bool) fuel path owner
 Definition enumerateDrivers d clocks external :=
   enumerateAt d clocks external (List.length (instance_table d)) []
     (ne_head (design_roots d)).
-(* Static spans use declaration-order aggregate offsets. Only owned lanes
-   are exported, never the process's saved snapshot. *)
-Definition spanPiece (span : Span) (base : N) (lv : list nat * SzBits) :=
-  let x := snd lv in
-  let lo := N.max base (low span) in
-  let hi := N.min (base + N.pos (szWidth x)) (high span) in
-  if N.ltb lo hi then
-    let width := N.succ_pos (hi-lo-1) in
-    match sliceBits (Z.of_N (lo-base)) width (szValue x) with
-    | None => []
-    | Some y => [(fst lv,Z.of_N (lo-base),Build_SzBits width y)] end
-  else [].
-Fixpoint spanPieces span base (ls : list (list nat * SzBits)) := match ls with
-  | [] => []
-  | lv :: rest => spanPiece span base lv ++
-      spanPieces span (base + N.pos (szWidth (snd lv)))%N rest end.
-Fixpoint addressPath (a : Address) (l : Layout) path := match path,l with
-  | [], _ => Some a
-  | j :: rest, Unpacked _ sub => addressPath (Within sub a (ElementAt j)) sub rest
-  | _, _ => None end.
-Definition pieceWrite path l k (p : list nat * Z * SzBits) :=
-  take a <- require (addressPath (RootAt l (InstanceSlot k)) l (fst (fst p)));
-  take sub <- require (layoutAt (fst (fst p)) l);
-  match sub with
-  | Packed packed =>
-      let slice := Packed (Build_PackedInfo (szWidth (snd p)) Unsigned DeclaredTwoState) in
-      Done (scoped path (Within slice a (Lanes (snd (fst p)) (szWidth (snd p)))) (VBits (snd p)))
-  | _ => Invalid end.
-Definition extractSpan d path env span : Result CombEffect :=
-  let k := storage span in
-  take decl <- require (table_lookup symbol_id_eq_dec k (symbol_table d));
-  take l <- require (shapeOf d (symbol_type decl));
-  match lookup env (InstanceSlot k) with
-  | None => Done []
-  | Some v =>
-    if N.eqb (low span) 0 && N.eqb (high span) (sizeOf l) then
-      Done [scoped path (RootAt l (InstanceSlot k)) v]
-    else collect (pieceWrite path l k) (spanPieces span 0 (leaves l [] v)) end.
 Definition wholeSymbolSpan d span :=
   match table_lookup symbol_id_eq_dec (storage span) (symbol_table d) with
   | None => false

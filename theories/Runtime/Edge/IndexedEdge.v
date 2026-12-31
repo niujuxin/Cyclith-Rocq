@@ -36,40 +36,6 @@ Proof.
   apply indexedCommitWrites_eq.
 Qed.
 
-(* Optimization #4: O(P) footprint computation while preserving exact head
-   error short-circuiting before aggregate on tail. *)
-Fixpoint allPairsApart (fs : list PartialEnv) : bool :=
-  match fs with
-  | [] => true
-  | f :: rest => forallb (footprintsApart f) rest && allPairsApart rest
-  end.
-
-Lemma aggregate_cons_done {A} (x : Result A) xs v vs :
-  aggregate (x :: xs) = Done (v :: vs) -> x = Done v /\ aggregate xs = Done vs.
-Proof.
-  cbn [aggregate].
-  destruct x as [a| | | |]; destruct (aggregate xs) as [bs| | | |];
-    cbn; try discriminate.
-  injection 1 as <- <-. auto.
-Qed.
-
-Lemma effectsDisjoint_of_done d effects fs :
-  aggregate (map (effectFootprint d) effects) = Done fs ->
-  effectsDisjoint d effects = if allPairsApart fs then Done tt else Invalid.
-Proof.
-  revert fs. induction effects as [|e rest IH]; intros fs H;
-    cbn [map effectsDisjoint] in *.
-  - cbn [aggregate] in H. injection H as <-. reflexivity.
-  - destruct fs as [|f others].
-    + cbn [aggregate] in H.
-      destruct (effectFootprint d e), (aggregate (map (effectFootprint d) rest));
-        discriminate.
-    + apply aggregate_cons_done in H as [FE AR].
-      rewrite FE, AR. cbn [next allPairsApart].
-      destruct (forallb (footprintsApart f) others); cbn [andb];
-        [exact (IH others AR) | reflexivity].
-Qed.
-
 (* R7a: O(P*S) PositiveMap.t N mask accumulator replacing O(P^2*S) allPairsApart. *)
 Definition lookupFootprintMask (m : PositiveMap.t N) (k : positive) : N :=
   match PositiveMap.find k m with Some x => x | None => 0%N end.
@@ -243,31 +209,22 @@ Qed.
 
 Definition indexedEffectsDisjoint (ix : DesignIndex) (effects : list EdgeEffect)
     : Result unit :=
-  match effects with
-  | [] => Done tt
-  | effect :: rest =>
-      take head <- indexedEffectFootprint ix effect;
-      take others <- aggregate (map (indexedEffectFootprint ix) rest);
-      if allPairsApartFast (head :: others) then Done tt else Invalid
+  let fps := map (indexedEffectFootprint ix) effects in
+  let pairCheck : Result unit :=
+    if allPairsApartFast (doneFootprints fps) then Done tt else Invalid in
+  match joinFailure (failure (aggregate fps)) (failure pairCheck) with
+  | Some e => raiseError e
+  | None => Done tt
   end.
 
 Theorem indexedEffectsDisjoint_eq d es :
   indexedEffectsDisjoint (indexDesign d) es = effectsDisjoint d es.
 Proof.
-  destruct es as [|e rest]; [reflexivity|].
-  cbn [indexedEffectsDisjoint effectsDisjoint].
-  rewrite indexedEffectFootprint_eq.
-  destruct (effectFootprint d e) as [head| | | |] eqn:HE; cbn [next]; try reflexivity.
-  assert (M : map (indexedEffectFootprint (indexDesign d)) rest =
-              map (effectFootprint d) rest).
+  unfold indexedEffectsDisjoint, effectsDisjoint.
+  assert (M : map (indexedEffectFootprint (indexDesign d)) es =
+              map (effectFootprint d) es).
   { apply map_ext. apply indexedEffectFootprint_eq. }
-  rewrite M.
-  destruct (aggregate (map (effectFootprint d) rest)) as [others| | | |] eqn:AR;
-    cbn [next]; try reflexivity.
-  rewrite allPairsApartFast_eq. cbn [allPairsApart].
-  destruct (forallb (footprintsApart head) others); cbn [andb].
-  - symmetry. apply effectsDisjoint_of_done. exact AR.
-  - reflexivity.
+  rewrite M, allPairsApartFast_eq. reflexivity.
 Qed.
 
 Fixpoint indexedReplayBlocking ix current (effects : list EdgeEffect) :=

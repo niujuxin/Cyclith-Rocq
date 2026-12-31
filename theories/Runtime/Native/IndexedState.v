@@ -72,19 +72,20 @@ Proof.
     destruct (child s k); [apply IH|reflexivity].
 Qed.
 
-Definition indexedCheckMaskedNativeState (ix : DesignIndex) (s : HMap) : bool :=
+Definition indexedCheckMaskedNativeState (ix : DesignIndex) : HMap -> bool :=
   let mi := buildMaskIndex ix in
   let d := idx_source ix in
   let fuel := List.length (instance_table d) in
   let j := rootInstance d in
-  match indexedAssembleMaskedFlops mi (fun _ => None) fuel j s with
-  | Done t => snapshotIdentical s t && indexedMaskedFlopsComplete ix fuel j s
-  | _ => false end.
+  fun (s : HMap) =>
+    match indexedAssembleMaskedFlops mi (fun _ => None) fuel j s with
+    | Done t => snapshotIdentical s t && indexedMaskedFlopsComplete ix fuel j s
+    | _ => false end.
 
 Lemma indexedCheckMaskedNativeState_eq d s :
   indexedCheckMaskedNativeState (indexDesign d) s = checkMaskedNativeState d s.
 Proof.
-  unfold indexedCheckMaskedNativeState, checkMaskedNativeState. cbn zeta.
+  unfold indexedCheckMaskedNativeState, checkMaskedNativeState. cbn zeta beta.
   change (idx_source (indexDesign d)) with d.
   rewrite indexedAssembleMaskedFlops_eq, indexedMaskedFlopsComplete_eq. reflexivity.
 Qed.

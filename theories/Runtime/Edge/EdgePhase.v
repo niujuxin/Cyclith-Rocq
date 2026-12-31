@@ -37,14 +37,24 @@ Definition footprintsApart a b :=
     N.eqb (N.land (maskAt a (InstanceSlot (symbolOfKey (fst kv))))
       (maskAt b (InstanceSlot (symbolOfKey (fst kv))))) 0%N)
     (PositiveMap.elements (own (partialData a))).
-Fixpoint effectsDisjoint d (effects : list EdgeEffect) : Result unit :=
-  match effects with
-  | [] => Done tt
-  | effect :: rest =>
-      take footprint <- effectFootprint d effect;
-      take others <- aggregate (map (effectFootprint d) rest);
-      if forallb (footprintsApart footprint) others then
-        effectsDisjoint d rest else Invalid
+Fixpoint allPairsApart (fs : list PartialEnv) : bool :=
+  match fs with
+  | [] => true
+  | f :: rest => forallb (footprintsApart f) rest && allPairsApart rest
+  end.
+Fixpoint doneFootprints (rs : list (Result PartialEnv)) : list PartialEnv :=
+  match rs with
+  | [] => []
+  | Done f :: rest => f :: doneFootprints rest
+  | _ :: rest => doneFootprints rest
+  end.
+Definition effectsDisjoint d (effects : list EdgeEffect) : Result unit :=
+  let fps := map (effectFootprint d) effects in
+  let pairCheck : Result unit :=
+    if allPairsApart (doneFootprints fps) then Done tt else Invalid in
+  match joinFailure (failure (aggregate fps)) (failure pairCheck) with
+  | Some e => raiseError e
+  | None => Done tt
   end.
 
 Fixpoint replayBlocking d current (effects : list EdgeEffect) :=

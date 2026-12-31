@@ -9,6 +9,7 @@ Require Import Cyclith.Check.Core.Layout.
 Require Import Cyclith.Check.Core.Target.
 Require Import Cyclith.Runtime.Core.Result.
 Require Import Cyclith.Runtime.Edge.EdgePhaseBase Cyclith.Runtime.Edge.EdgePhase.
+Require Import Cyclith.Runtime.Edge.IndexedEdge.
 Require Import Cyclith.Runtime.Trace.Footprints.
 Require Import CyclithTests.IR.Structure CyclithTests.Check.Layout.
 Require Import CyclithTests.Activation.Address CyclithTests.Activation.Assignment.
@@ -221,6 +222,46 @@ Example activate_footprint_checked_sample :
   | _ => ([], [])
   end <> ([], []).
 Proof. vm_compute. discriminate. Qed.
+
+(* P1-4 regression: D7 priority Invalid > Unsafe in effectsDisjoint,
+   indexedEffectsDisjoint, and replayEffects. A self-overlapping NBA
+   ({x, x} <= 2'b01) succeeds in masked activation and yields Unsafe in
+   effectFootprint, while a cross-edge write conflict on y yields Invalid;
+   Invalid must dominate in every ordering. *)
+Definition selfOverlapTarget :=
+  LConcat (ea 0 vecT) (LCons (StaticCheck.dest 2) (LCons (StaticCheck.dest 2) LNil)).
+Definition lit2b01 :=
+  EConstant (ea 0 vecT) (Build_TypedConstant vecT (StaticBits [Bit1; Bit0])).
+Definition selfOverlapProc :=
+  snd (edge 10 (assign Nonblocking selfOverlapTarget lit2b01)).
+Definition xLaneAddr := RootAt (Packed (info 1)) (InstanceSlot (SymId 2)).
+Definition yLaneAddr := RootAt (Packed (info 1)) (InstanceSlot (SymId 3)).
+Definition unsafeSelfOverlapEffect : EdgeEffect :=
+  ([], [(Joined (Packed (info 2)) (More xLaneAddr (More xLaneAddr NoMore)), val 2 1)]).
+Definition raceY0Effect : EdgeEffect := ([], [(yLaneAddr, val 1 0)]).
+Definition raceY1Effect : EdgeEffect := ([], [(yLaneAddr, val 1 1)]).
+
+Example effectsDisjoint_d7_invalid_dominates_unsafe :
+  (match activate laneDesign 3 selfOverlapProc (partialEnter laneSnapshot) with
+   | Done ((_, bs), ns) => (bs, ns)
+   | _ => ([], []) end) = unsafeSelfOverlapEffect /\
+  effectFootprint laneDesign unsafeSelfOverlapEffect = Unsafe /\
+  effectsDisjoint laneDesign [unsafeSelfOverlapEffect; raceY0Effect; raceY1Effect] = Invalid /\
+  effectsDisjoint laneDesign [raceY0Effect; unsafeSelfOverlapEffect; raceY1Effect] = Invalid /\
+  effectsDisjoint laneDesign [raceY0Effect; raceY1Effect; unsafeSelfOverlapEffect] = Invalid /\
+  indexedEffectsDisjoint (indexDesign laneDesign)
+    [unsafeSelfOverlapEffect; raceY0Effect; raceY1Effect] = Invalid /\
+  indexedEffectsDisjoint (indexDesign laneDesign)
+    [raceY0Effect; raceY1Effect; unsafeSelfOverlapEffect] = Invalid /\
+  effectsDisjoint laneDesign [unsafeSelfOverlapEffect; raceY0Effect] = Unsafe /\
+  replayEffects laneDesign (partialEnter laneSnapshot)
+    [unsafeSelfOverlapEffect; raceY0Effect; raceY1Effect] = Invalid /\
+  replayEffects laneDesign (partialEnter laneSnapshot)
+    [raceY0Effect; raceY1Effect; unsafeSelfOverlapEffect] = Invalid /\
+  replayEffects laneDesign (partialEnter laneSnapshot)
+    [unsafeSelfOverlapEffect; raceY0Effect] = Unsafe.
+Proof. repeat split; vm_compute; reflexivity. Qed.
+Print Assumptions effectsDisjoint_d7_invalid_dominates_unsafe.
 
 Print Assumptions EdgePhase_root_external.
 Print Assumptions projectPersistent_checked.

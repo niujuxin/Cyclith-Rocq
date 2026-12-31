@@ -202,7 +202,6 @@ Record CompiledCycle := {
   cc_out_specs : list (SymbolId * option Layout);
   cc_out_bound : PartialHMap -> bool;
   cc_ext_drivers : list LocatedDriver;
-  cc_round : PartialHMap -> Result (PartialHMap * bool);
   cc_init : InputsState -> FlopsState -> Result PartialHMap;
   cc_edges : EdgeHook -> list PortDescriptor -> PartialHMap -> Result (FlopsUpdate * OutputsState);
   cc_external : PartialHMap -> InstanceId -> option (Result FlopsUpdate);
@@ -242,7 +241,6 @@ Definition compileCycleWith (ix : DesignIndex) (rt : ConcreteCycleRuntime)
      cc_out_specs := outSpecs;
      cc_out_bound := indexedPartialOutputsBound outSpecs;
      cc_ext_drivers := extDrivers;
-     cc_round := compileRound ix clocks etrs height;
      cc_init := indexedMaskedInitial mi clocks (cycleChecks (concrete_imports rt));
      cc_edges := indexedEdgePhase mi height;
      cc_external := hook;
@@ -269,7 +267,7 @@ Qed.
 
 Definition runCompiledCycle (c : CompiledCycle)
     : InputsState -> FlopsState -> Result (FlopsUpdate * OutputsState) :=
-  let 'Build_CompiledCycle _ inputs outputs unique cap0 _ outBound _ _ init edges hook rounds stepKnown := c in
+  let 'Build_CompiledCycle _ inputs outputs unique cap0 _ outBound _ init edges hook rounds stepKnown := c in
   fun i s =>
     take ignored <- inputs;
     take ports <- outputs;

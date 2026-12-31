@@ -908,40 +908,44 @@ Theorem effectsDisjoint_of_disjoint_logs d (effects : list EdgeEffect) :
   PairwiseDisjointEffects effects ->
   effectsDisjoint d effects = Done tt.
 Proof.
-  induction effects as [|eff rest IH]; intros Foot Disj; cbn [effectsDisjoint]; [reflexivity|].
-  destruct Disj as [DisjHead DisjRest].
-  destruct (Foot eff (or_introl eq_refl)) as [fe [Hfe Cfe]]. rewrite Hfe. cbn [next].
-  assert (Collect : forall xs,
+  intros Foot Disj.
+  assert (Hcollect : forall xs,
     (forall e, In e xs -> exists f, effectFootprint d e = Done f /\
       MaskCovered d f (fst e ++ snd e)) ->
-    exists fs, Cyclith.Runtime.Core.Result.aggregate (map (effectFootprint d) xs) = Done fs /\
-      forall f, In f fs -> exists e, In e xs /\ MaskCovered d f (fst e ++ snd e)).
-  { clear. induction xs as [|x xs IHx]; intro H; cbn.
-    - exists []. split; [reflexivity|intros ? []].
-    - destruct (H x (or_introl eq_refl)) as [fx [Hfx Cfx]]. rewrite Hfx.
-      destruct (IHx (fun y Hy => H y (or_intror Hy))) as [fs [Hfs Cfs]].
-      rewrite Hfs. cbn [next]. exists (fx :: fs). split; [reflexivity|].
-      intros f [<-|Hf]; [exists x; auto|].
-      destruct (Cfs f Hf) as [e [Ie Ce]]. exists e; auto. }
-  destruct (Collect rest (fun e He => Foot e (or_intror He))) as [fs [Hfs Cfs]].
-  rewrite Hfs. cbn [next].
-  assert (Apart : forallb (footprintsApart fe) fs = true).
-  { apply forallb_forall. intros fo Hfo.
-    destruct (Cfs fo Hfo) as [eo [Ieo Ceo]].
-    unfold footprintsApart. apply forallb_forall. intros [pos val] InE.
-    apply N.eqb_eq. apply N.bits_inj. intro bit.
-    rewrite N.land_spec, N.bits_0. cbn [fst].
-    destruct (N.testbit (maskAt fe (InstanceSlot (symbolOfKey pos))) bit) eqn:M1; [|reflexivity].
-    destruct (N.testbit (maskAt fo (InstanceSlot (symbolOfKey pos))) bit) eqn:M2; [|reflexivity].
-    exfalso.
-    destruct (Cfe (symbolOfKey pos) bit M1) as [k1 [i1 [S1 [Lc1 T1]]]].
-    destruct (Ceo (symbolOfKey pos) bit M2) as [k2 [i2 [S2 [Lc2 T2]]]].
-    destruct (laneCoordinate_inj d k1 i1 k2 i2 (Z.of_N bit) (eq_trans S1 (eq_sym S2)) Lc1 Lc2)
-      as [<- <-].
-    exact (DisjHead eo Ieo k1 i1 T1 T2). }
-  rewrite Apart. apply IH.
-  - intros e He. exact (Foot e (or_intror He)).
-  - exact DisjRest.
+    PairwiseDisjointEffects xs ->
+    exists fs,
+      Cyclith.Runtime.Core.Result.aggregate (map (effectFootprint d) xs) = Done fs /\
+      doneFootprints (map (effectFootprint d) xs) = fs /\
+      allPairsApart fs = true /\
+      (forall f, In f fs -> exists e, In e xs /\ MaskCovered d f (fst e ++ snd e))).
+  { clear. induction xs as [|eff rest IH]; intros H Disj.
+    - exists []. repeat split; try reflexivity; intros ? [].
+    - destruct Disj as [DisjHead DisjRest].
+      destruct (H eff (or_introl eq_refl)) as [fe [Hfe Cfe]].
+      destruct (IH (fun e He => H e (or_intror He)) DisjRest)
+        as [fs [Hagg [Hdone [Hap Cfs]]]].
+      exists (fe :: fs).
+      cbn [map Cyclith.Runtime.Core.Result.aggregate doneFootprints allPairsApart].
+      rewrite Hfe, Hagg, Hdone, Hap. cbn [failure joinFailure].
+      split; [reflexivity | split; [reflexivity | split]].
+      + rewrite Bool.andb_true_r.
+        apply forallb_forall. intros fo Hfo.
+        destruct (Cfs fo Hfo) as [eo [Ieo Ceo]].
+        unfold footprintsApart. apply forallb_forall. intros [pos val] InE.
+        apply N.eqb_eq. apply N.bits_inj. intro bit.
+        rewrite N.land_spec, N.bits_0. cbn [fst].
+        destruct (N.testbit (maskAt fe (InstanceSlot (symbolOfKey pos))) bit) eqn:M1; [|reflexivity].
+        destruct (N.testbit (maskAt fo (InstanceSlot (symbolOfKey pos))) bit) eqn:M2; [|reflexivity].
+        exfalso.
+        destruct (Cfe (symbolOfKey pos) bit M1) as [k1 [i1 [S1 [Lc1 T1]]]].
+        destruct (Ceo (symbolOfKey pos) bit M2) as [k2 [i2 [S2 [Lc2 T2]]]].
+        destruct (laneCoordinate_inj d k1 i1 k2 i2 (Z.of_N bit) (eq_trans S1 (eq_sym S2)) Lc1 Lc2)
+          as [<- <-].
+        exact (DisjHead eo Ieo k1 i1 T1 T2).
+      + intros f [<-|Hf]; [exists eff; split; [now left | exact Cfe]|].
+        destruct (Cfs f Hf) as [e [Ie Ce]]. exists e; split; [now right | exact Ce]. }
+  destruct (Hcollect effects Foot Disj) as [fs [Hagg [Hdone [Hap _]]]].
+  unfold effectsDisjoint. rewrite Hagg, Hdone, Hap. reflexivity.
 Qed.
 
 (* ---- 6. Write-list mask coverage & design-capacity bridge ---- *)
